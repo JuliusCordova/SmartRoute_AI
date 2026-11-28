@@ -15,10 +15,14 @@ command -v git >/dev/null
 command -v gcloud >/dev/null
 git fetch origin "$BRANCH"
 ACTUAL="$(git rev-parse "origin/$BRANCH")"
-if [[ "$ACTUAL" != "$EXPECTED_COMMIT" ]]; then
-  echo "ABORTADO: la rama cambio desde CI. Esperado: $EXPECTED_COMMIT; actual: $ACTUAL"
+# La rama puede tener commits posteriores de scripts; construir SOLO el arbol
+# del commit del frontend que paso CI.
+if ! git merge-base --is-ancestor "$EXPECTED_COMMIT" "$ACTUAL"; then
+  echo "ABORTADO: el commit validado $EXPECTED_COMMIT no pertenece a la rama actual $ACTUAL"
   exit 1
 fi
+echo "Rama actual: $ACTUAL; codigo de frontend fijado al commit aprobado: $EXPECTED_COMMIT"
+ACTUAL="$EXPECTED_COMMIT"
 
 # Confirmar que revision actual tiene 100% del trafico.
 PREV="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format=json | python3 -c 'import json,sys; j=json.load(sys.stdin); v=[x for x in j["status"].get("traffic",[]) if x.get("percent")==100]; print(v[0].get("revisionName","") if len(v)==1 else "")')"
