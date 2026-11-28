@@ -15,8 +15,9 @@ git fetch origin main
 if ($LASTEXITCODE -ne 0) { throw "No se pudo consultar main." }
 $contains = (git branch -r --contains $target)
 if ($contains -notmatch "origin/main") { throw "El merge de Android V2 no esta presente en origin/main." }
-$already = gh release view $tag --repo JuliusCordova/SmartRoute_AI --json tagName 2>$null
-if ($LASTEXITCODE -eq 0) { throw "La Release $tag ya existe; no se sobrescribe." }
+$releases = @(gh release list --repo JuliusCordova/SmartRoute_AI --limit 100 --json tagName | ConvertFrom-Json)
+if ($LASTEXITCODE -ne 0) { throw "No se pudo consultar las Releases existentes." }
+if (@($releases | Where-Object { $_.tagName -eq $tag }).Count -gt 0) { throw "La Release $tag ya existe; no se sobrescribe." }
 $apk = Join-Path $repo "apps/driver-android/app/build/outputs/apk/debug/app-debug.apk"
 if (-not (Test-Path $apk)) { throw "No se encontro APK debug compilada en $apk" }
 $apk = (Resolve-Path $apk).Path
