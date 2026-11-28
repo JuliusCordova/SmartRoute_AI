@@ -27,7 +27,7 @@ class AppConfigQaTest {
 
     @Test fun gateway_uses_public_authenticated_staging_url_not_old_qa_tag() {
         assertEquals(
-            "https://smartroute-gateway-staging-mkqutd4koq-uc.a.run.app",
+            "https://smartroute-gateway-staging-913797829604.us-central1.run.app",
             AppConfig.GATEWAY_BASE_URL
         )
     }
