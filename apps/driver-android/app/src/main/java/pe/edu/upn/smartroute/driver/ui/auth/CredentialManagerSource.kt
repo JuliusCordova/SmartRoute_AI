@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import pe.edu.upn.smartroute.driver.domain.repository.GoogleCredentialSource
 
@@ -18,10 +18,10 @@ class CredentialManagerSource(private val activityContext: Context) : GoogleCred
     override suspend fun googleIdToken(): String {
         val clientId = webClientId(activityContext)
             ?: error("Falta google-services.json: no se encontró default_web_client_id")
-        val option = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(false)
-            .setServerClientId(clientId)
-            .build()
+        // El botón explícito «Ingresar con Google» utiliza el flujo interactivo.
+        // GetGoogleIdOption está pensado para la hoja de credenciales sugeridas y
+        // puede devolver NoCredentialException aun con cuentas Google configuradas.
+        val option = GetSignInWithGoogleOption.Builder(clientId).build()
         val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
         val credential = CredentialManager.create(activityContext).getCredential(activityContext, request).credential
         if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {

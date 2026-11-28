@@ -1,37 +1,34 @@
-package pe.edu.upn.smartroute.driver
+﻿package pe.edu.upn.smartroute.driver
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import pe.edu.upn.smartroute.driver.di.AppConfig
 
-/** QA writes are debug-only and user-scoped; backend enforces route ownership and QA route guard. */
+/** La identidad local solo confirma sesi├│n; el servidor impone roles, ownership y versi├│n. */
 class AppConfigQaTest {
-    private val qaUid = "zMuwbYHLfST2QNdNkfosoCbUZ003"
-    private val qaRoute = "fb413b71-c963-570f-be61-500e9eadfb7b"
-
-    @Test fun debug_build_allows_exact_qa_user_without_extra_gradle_flag() {
-        assertEquals(BuildConfig.DEBUG && BuildConfig.QA_WRITE_TEST_ENABLED,
-            AppConfig.ENABLE_QA_WRITE_TEST)
-        assertEquals(BuildConfig.DEBUG && BuildConfig.QA_WRITE_TEST_ENABLED,
-            AppConfig.canMutateQaRoute(qaUid, qaRoute))
+    @Test fun any_authenticated_driver_can_request_his_own_route_action() {
+        assertTrue(AppConfig.canMutateQaRoute("DhsVx6tf5ybk4Vfy3LxAQLjfZFr1", "route-1"))
+        assertTrue(AppConfig.canMutateQaRoute("another-active-driver", "route-2"))
+        assertNull(AppConfig.qaWriteBlockReason("another-active-driver", "route-2"))
     }
 
-    @Test fun QA_denial_reason_does_not_expose_firebase_uid() {
-        val reason = AppConfig.qaWriteBlockReason("other-test-uid", qaRoute)
-        org.junit.Assert.assertNotNull(reason)
-        org.junit.Assert.assertFalse(reason!!.contains("other-test-uid"))
-        assertEquals(null, AppConfig.qaWriteBlockReason(qaUid, "other-route"))
-        org.junit.Assert.assertNotNull(AppConfig.qaWriteBlockReason(null, qaRoute))
+    @Test fun missing_identity_or_route_is_rejected_without_leaking_uid() {
+        assertFalse(AppConfig.canMutateQaRoute(null, "route-1"))
+        assertFalse(AppConfig.canMutateQaRoute(" ", "route-1"))
+        assertFalse(AppConfig.canMutateQaRoute("driver-1", ""))
+        val reason = AppConfig.qaWriteBlockReason(null, "route-1")
+        assertNotNull(reason)
+        assertFalse(reason!!.contains("driver-1"))
     }
 
-    @Test fun other_users_are_rejected_and_route_must_be_present() {
-        assertFalse(AppConfig.canMutateQaRoute(null, qaRoute))
-        assertFalse(AppConfig.canMutateQaRoute("different-driver", qaRoute))
-        assertEquals(BuildConfig.DEBUG && BuildConfig.QA_WRITE_TEST_ENABLED,
-            AppConfig.canMutateQaRoute(qaUid, "21e3de4b-4002-5870-bc4e-8eafb2826219"))
-        assertEquals(BuildConfig.DEBUG && BuildConfig.QA_WRITE_TEST_ENABLED,
-            AppConfig.canMutateQaRoute(qaUid, "aec305db-6e2f-5923-8b9f-87fcd9b37755"))
-        assertFalse(AppConfig.canMutateQaRoute(qaUid, ""))
+    @Test fun gateway_uses_public_authenticated_staging_url_not_old_qa_tag() {
+        assertEquals(
+            "https://smartroute-gateway-staging-913797829604.us-central1.run.app",
+            AppConfig.GATEWAY_BASE_URL
+        )
     }
 }

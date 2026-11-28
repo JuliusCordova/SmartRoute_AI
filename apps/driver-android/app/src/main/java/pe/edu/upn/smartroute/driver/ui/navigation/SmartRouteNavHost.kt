@@ -40,7 +40,7 @@ object Destinations {
 
 private fun signInMessage(e: Throwable): String = when (e) {
     is GetCredentialCancellationException -> "Cancelaste el inicio de sesión."
-    is NoCredentialException -> "No hay una cuenta de Google en este dispositivo. Agrégala en Ajustes."
+    is NoCredentialException -> "Google no devolvió credenciales para esta aplicación. Verifica Google Play Services y la configuración de acceso."
     else -> "No se pudo iniciar sesión con Google. Inténtalo de nuevo."
 }
 

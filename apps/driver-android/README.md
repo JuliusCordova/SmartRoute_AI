@@ -7,6 +7,16 @@ La app del repartidor tiene dos modos. Los elige sola al arrancar:
 | **Backend real** | Existe `app/google-services.json` | Ruta asignada por el operador, leída de `GET /api/v1/driver/me/route` a través del gateway, con el token de Firebase. Dato **estimado** (matriz vial). |
 | **Demostración** | Sin `google-services.json`, o `AppConfig.FORCE_DEMO = true` | Ruta ficticia de 5 paradas en Lima. Dato **sintético** y aviso permanente en pantalla. |
 
+## Interfaz alineada al prototipo (28/11/2026)
+
+Rediseño solo de la capa visual (`ui/`): no cambia repositorios, contratos, validaciones ni reglas de escritura QA. Toma el sistema del prototipo (`docs/prototype`): ámbar de señal, cabeceras oscuras de rótulo vial, Barlow Condensed para títulos, Atkinson Hyperlegible para el cuerpo e IBM Plex Mono para estados. Las fuentes van empaquetadas en `res/font` (licencia SIL OFL 1.1, ver `docs/FUENTES.md`). Respeta el tema oscuro del sistema; en oscuro las teselas del mapa se invierten.
+
+- Bienvenida: cabecera oscura con carril ámbar animado, marca dibujada y botón principal ámbar.
+- Mis rutas: saludo con resumen, tarjetas que entran escalonadas, borde ámbar y punto animado en la ruta en curso.
+- Detalle de ruta: cabecera con estado, contador que sube, barra de avance animada y cifras de distancia, tiempo y origen del dato; tarjeta de GPS con «Ubicación compartida · hora del último envío» (punto que late) o «Ubicación en pausa»; mapa con paradas dibujadas (✓ entregada, ✕ no entregada, ámbar la siguiente) y lista con la siguiente parada resaltada.
+- Detalle de pedido: rótulo oscuro de la parada, botón verde grande para entregar y motivos rápidos de no entrega (rellenan el mismo campo de motivo, máximo 250 caracteres).
+- No se agregan funciones del prototipo que no existen: hora de fin estimada, Deshacer, modo sin conexión y pantalla Cuenta.
+
 ## Contrato que consume (en `main`, PR #55)
 
 `GET /api/v1/driver/me/route`: solo el rol `DRIVER`. El servidor identifica al repartidor por su token; la app no envía su UID.
