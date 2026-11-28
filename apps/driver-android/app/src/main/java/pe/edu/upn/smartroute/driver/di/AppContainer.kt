@@ -14,7 +14,7 @@ import pe.edu.upn.smartroute.driver.ui.auth.CredentialManagerSource
 /** Configuración pública (no secreta). Las claves de mapas y del backend nunca van en la app. */
 object AppConfig {
     // Gateway principal autenticado: conserva Firebase y la autorizaci├│n de roles en el servidor.
-    const val GATEWAY_BASE_URL = "https://smartroute-gateway-staging-mkqutd4koq-uc.a.run.app"
+    const val GATEWAY_BASE_URL = "https://smartroute-gateway-staging-913797829604.us-central1.run.app"
 
     const val FORCE_DEMO = false
     const val ENABLE_DELIVERY_MUTATIONS = true
