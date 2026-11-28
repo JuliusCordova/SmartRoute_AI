@@ -1,9 +1,15 @@
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {createRoot} from "react-dom/client";
 import {initializeApp} from "firebase/app";
 import {getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut} from "firebase/auth";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
+import "@fontsource/barlow-condensed/600.css";
+import "@fontsource/barlow-condensed/700.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
 import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators} from "./operations.js";
 import {distributionCenterReady,distributionCenterPayload} from "./distributionCenter.js";
@@ -17,8 +23,22 @@ const LIMA = [-12.095, -77.035];
 const inside = (lat,lng) => lat>=-12.30&&lat<=-11.80&&lng>=-77.20&&lng<=-76.80;
 const mins = v=>Math.round(v/60).toLocaleString("es-PE")+" min";
 const km = v=>(v/1000).toLocaleString("es-PE",{maximumFractionDigits:2})+" km";
+const hm = v=>{const m=Math.round(v/60);return m>=60?Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min":m+" min";};
 const starting = {address_label:"",latitude:null,longitude:null,precision:null};
 const initialCenter={label:"Ubicación inicial del centro (preconfigurada)",latitude:-12.095,longitude:-77.035,precision:"legacy"};
+const TARGET_PCT = 20; // Meta OE1 del proyecto: −20 % de tiempo por entrega.
+const short = id=>String(id||"").slice(0,8);
+const one = {PENDING:"Pendiente",ASSIGNED:"Asignado",IN_TRANSIT:"En camino",DELIVERED:"Entregado",FAILED:"No entregado",
+  PLANNED:"Planificada",ACTIVE:"En recorrido",COMPLETED:"Finalizada",CANCELLED:"Cancelada"};
+const STATE_COLOR = {PENDING:"var(--base)",ASSIGNED:"var(--info)",IN_TRANSIT:"var(--accent)",DELIVERED:"var(--ok)",FAILED:"var(--bad)",
+  PLANNED:"var(--info)",ACTIVE:"var(--accent)",COMPLETED:"var(--ok)",CANCELLED:"var(--base)"};
+const reducedMotion = ()=>window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+function when(iso){
+  if(!iso)return "—";
+  const d=new Date(iso), now=new Date();
+  const t=d.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",hour12:false});
+  return d.toDateString()===now.toDateString()?t:d.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit"})+" "+t;
+}
 
 async function api(path, method, token, data){
   const resp=await fetch(GATEWAY+path,{method,headers:{"Authorization":"Bearer "+token, ...(data?{"Content-Type":"application/json"}:{})},body:data?JSON.stringify(data):undefined,cache:"no-store"});
@@ -27,165 +47,209 @@ async function api(path, method, token, data){
   return body;
 }
 
-function MapPanel({orders,depot,preview,chosen,savedRoute,centerLabel,gps}){
-  const ref=useRef(null), map=useRef(null), layers=useRef(null);
+/* ---------- piezas visuales ---------- */
+function useCountUp(target, decimals=0){
+  const [value,setValue]=useState(target??0);
+  const from=useRef(0);
+  useEffect(()=>{
+    if(target===null||target===undefined||!Number.isFinite(target)){setValue(target);return;}
+    if(reducedMotion()){setValue(target);from.current=target;return;}
+    const start=performance.now(), a=from.current, dur=900;
+    let raf;
+    const tick=now=>{
+      const p=Math.min(1,(now-start)/dur), e=1-Math.pow(1-p,3);
+      setValue(a+(target-a)*e);
+      if(p<1)raf=requestAnimationFrame(tick);else from.current=target;
+    };
+    raf=requestAnimationFrame(tick);
+    return ()=>cancelAnimationFrame(raf);
+  },[target]);
+  if(value===null||value===undefined||!Number.isFinite(value))return "—";
+  return value.toLocaleString("es-PE",{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+}
+
+function Segmented({label, options, value, onChange}){
+  const wrap=useRef(null);
+  const [mark,setMark]=useState(null);
+  useLayoutEffect(()=>{
+    const el=wrap.current?.querySelector('[aria-pressed="true"]');
+    if(el)setMark({left:el.offsetLeft,width:el.offsetWidth,top:el.offsetTop,height:el.offsetHeight});
+  },[value,options.map(o=>o.count).join()]);
+  return <div className="segmented" role="group" aria-label={label} ref={wrap}>
+    {mark&&<span className="seg-mark" aria-hidden="true" style={{transform:`translate(${mark.left}px,${mark.top}px)`,width:mark.width,height:mark.height}}/>}
+    {options.map(o=><button type="button" key={o.value} aria-pressed={value===o.value} onClick={()=>onChange(o.value)}>
+      {o.color&&<i style={{background:o.color}}/>}{o.label}{o.count!==undefined&&<b>{o.count}</b>}
+    </button>)}
+  </div>;
+}
+
+function Gauge({pct}){
+  const has=pct!==null&&Number.isFinite(pct);
+  const shown=useCountUp(has?pct:null,1);
+  const R=80, C=Math.PI*R, scale=TARGET_PCT*1.5; // la escala llega a 30 % para que la meta quede en dos tercios
+  const filled=has?Math.min(pct,scale)/scale:0;
+  const [draw,setDraw]=useState(0);
+  useEffect(()=>{const t=requestAnimationFrame(()=>setDraw(filled));return ()=>cancelAnimationFrame(t);},[filled]);
+  const ang=Math.PI*(1-TARGET_PCT/scale), tx=100+R*Math.cos(ang), ty=100-R*Math.sin(ang);
+  return <div className="gauge">
+    <svg viewBox="0 0 200 118" role="img" aria-label={has?`Mejora estimada ${pct.toFixed(1)} % frente a la meta de ${TARGET_PCT} %`:"Sin rutas para estimar"}>
+      <path d="M20 100 A80 80 0 0 1 180 100" className="g-track"/>
+      <path d="M20 100 A80 80 0 0 1 180 100" className="g-fill" style={{strokeDasharray:C,strokeDashoffset:C*(1-draw)}}/>
+      <line x1={100+(R-14)*Math.cos(ang)} y1={100-(R-14)*Math.sin(ang)} x2={tx+8*Math.cos(ang)} y2={ty-8*Math.sin(ang)} className="g-target"/>
+      <text x={tx+16*Math.cos(ang)} y={ty-16*Math.sin(ang)} className="g-target-label" textAnchor="start">meta {TARGET_PCT} %</text>
+    </svg>
+    <div className="g-value"><strong>{has?"−"+shown+" %":"—"}</strong><span>tiempo de ruta, estimado</span></div>
+  </div>;
+}
+
+function Stepper({steps}){
+  return <ol className="stepper" aria-label="Avance">{steps.map((s,i)=>
+    <li key={s.label} data-n={i+1} className={s.state} aria-current={s.state==="now"?"step":undefined}>{s.label}</li>)}</ol>;
+}
+function routeSteps(status){
+  const order=["PLANNED","ACTIVE","COMPLETED"], at=order.indexOf(status);
+  return [{label:"Guardada",state:"done"},
+    {label:"Planificada",state:at>0?"done":at===0?"now":""},
+    {label:"En recorrido",state:at>1?"done":at===1?"now":""},
+    {label:"Finalizada",state:at===2?"done":""}];
+}
+const Pill=({status})=><span className={"pill st-"+status}>{one[status]||status}</span>;
+const BrandMark=({size=32})=><svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+  <rect width="32" height="32" rx="8" fill="var(--accent)"/>
+  <path d="M9 23c0-7 14-5 14-12" stroke="#17212B" strokeWidth="3" fill="none" strokeLinecap="round" strokeDasharray="2 5"/>
+  <circle cx="9" cy="23" r="3.4" fill="#17212B"/><rect x="19.6" y="7.6" width="6.8" height="6.8" rx="1.6" fill="#17212B"/>
+</svg>;
+
+/* ---------- mapa ---------- */
+const textNode=t=>{const d=document.createElement("div");d.textContent=t;return d;};
+const pinIcon=(text,cls,drop)=>L.divIcon({className:"",html:`<span class="pin ${cls||""}${drop?" drop":""}">${text}</span>`,iconSize:[32,32],iconAnchor:[16,16],popupAnchor:[0,-16]});
+
+const NO_STOPS=[];
+function MapPanel({depot,stops=NO_STOPS,baseLine,optLine,optSolid,newPoint,gps,legend,caption,animKey,compact}){
+  const ref=useRef(null), map=useRef(null), layers=useRef(null), animated=useRef(null);
   useEffect(()=>{
     if(!ref.current)return;
     const m=L.map(ref.current,{zoomControl:true}).setView(LIMA,12);
     const tile=cfg.tileUrl || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
     L.tileLayer(tile,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(m);
-    const group=L.layerGroup().addTo(m);
-    map.current=m;layers.current=group;
-    setTimeout(()=>m.invalidateSize(),100);
-    return ()=>{m.remove();map.current=null;layers.current=null;};
+    layers.current=L.layerGroup().addTo(m);map.current=m;
+    const t=setTimeout(()=>m.invalidateSize(),120);
+    return ()=>{clearTimeout(t);m.remove();map.current=null;layers.current=null;};
   },[]);
   useEffect(()=>{
-    if(!map.current||!layers.current)return;
-    const group=layers.current;group.clearLayers();
-    if(savedRoute){
-      const d=[savedRoute.depot.latitude,savedRoute.depot.longitude];
-      const path=[d];
-      L.circleMarker(d,{radius:10,color:"#102739",fillColor:"#f0b43d",fillOpacity:1})
-        .bindPopup("Centro de distribución de la ruta guardada").addTo(group);
-      (savedRoute.stops||[]).forEach(stop=>{
-        const position=[stop.geo.latitude,stop.geo.longitude];
-        path.push(position);
-        L.circleMarker(position,{radius:9,color:"#143d4b",fillColor:"#31a8b4",fillOpacity:1})
-          .bindPopup(stop.sequence+". "+stop.address_label).addTo(group);
-      });
-      path.push(d);
-      if(gps&&gps.route_id===savedRoute.id){
-        L.circleMarker([gps.latitude,gps.longitude],{
-          radius:10,color:gps.status==="STALE"?"#9c6c21":"#216bda",
-          fillColor:gps.status==="STALE"?"#ffcc74":"#63b6ff",fillOpacity:.9,weight:3
-        }).bindPopup("GPS "+gps.status+" · precisión "+Math.round(gps.accuracy_m)+" m").addTo(group);
+    const m=map.current, group=layers.current;
+    if(!m||!group)return;
+    group.clearLayers();
+    const fresh=Boolean(animKey)&&animated.current!==animKey&&!reducedMotion();
+    const pts=[];
+    if(depot&&inside(depot.lat,depot.lng))pts.push([depot.lat,depot.lng]);
+    stops.forEach(s=>pts.push([s.lat,s.lng]));
+    if(newPoint&&inside(newPoint.lat,newPoint.lng))pts.push([newPoint.lat,newPoint.lng]);
+    if(gps)pts.push([gps.latitude,gps.longitude]);
+    if(pts.length>1)m.fitBounds(L.latLngBounds(pts).pad(.22),{maxZoom:15,animate:false});
+    else if(pts.length===1)m.setView(pts[0],14,{animate:false});
+    if(baseLine?.length>1)L.polyline(baseLine,{color:"#64748B",weight:3,dashArray:"7 7",opacity:.9})
+      .bindPopup(textNode("Orden de registro · conectores esquemáticos")).addTo(group);
+    if(optLine?.length>1){
+      const line=L.polyline(optLine,{color:"#E5A219",weight:optSolid?6:4,opacity:.95,dashArray:optSolid?null:"2 6",lineCap:"round",lineJoin:"round"})
+        .bindPopup(textNode(optSolid?"Optimizada · trazado vial estimado":"Optimizada · conectores esquemáticos")).addTo(group);
+      const el=line.getElement?.();
+      if(fresh&&optSolid&&el?.getTotalLength){
+        const len=el.getTotalLength();
+        el.style.strokeDasharray=String(len);el.style.strokeDashoffset=String(len);
+        el.getBoundingClientRect();
+        el.style.transition="stroke-dashoffset 1.3s cubic-bezier(.45,0,.2,1)";el.style.strokeDashoffset="0";
+        el.addEventListener("transitionend",()=>{el.style.strokeDasharray="";el.style.transition="";},{once:true});
       }
-      if(savedRoute.route_geometry?.length){
-        L.polyline(savedRoute.route_geometry.map(([lng,lat])=>[lat,lng]),
-          {color:"#e5a219",weight:5,opacity:.9}).addTo(group);
-      }else if(path.length>2){
-        L.polyline(path,{color:"#e5a219",weight:4,dashArray:"7 8"}).addTo(group);
-      }
-      if(path.length>2)map.current.fitBounds(L.latLngBounds(path).pad(.25),{maxZoom:14});
-      else map.current.setView(d,13);
-      return;
     }
-    const selected=orders.filter(o=>o.checked);
-    const valid=selected.filter(o=>inside(o.geo.latitude,o.geo.longitude));
-    const points=[[Number(depot.latitude),Number(depot.longitude)]];
-    if(inside(...points[0]))L.circleMarker(points[0],{radius:9,color:"#102739",fillColor:"#f0b43d",fillOpacity:1}).bindPopup(centerLabel||"Centro de distribución").addTo(group);
-    valid.forEach((o,i)=>{
-      const pt=[o.geo.latitude,o.geo.longitude];points.push(pt);
-      L.circleMarker(pt,{radius:8,color:"#143d4b",fillColor:"#31a8b4",fillOpacity:1}).bindPopup(String(i+1)+". "+o.address_label).addTo(group);
+    if(depot&&inside(depot.lat,depot.lng))L.marker([depot.lat,depot.lng],{icon:pinIcon("D","depot",fresh),zIndexOffset:500})
+      .bindPopup(textNode(depot.label||"Centro de distribución")).addTo(group);
+    stops.forEach((s,i)=>{
+      const mk=L.marker([s.lat,s.lng],{icon:pinIcon(s.n??"",s.status||"",fresh)}).bindPopup(textNode((s.n?s.n+". ":"")+s.label)).addTo(group);
+      if(fresh){const el=mk.getElement()?.firstChild;if(el)el.style.animationDelay=(300+i*90)+"ms";}
     });
-    if(chosen && inside(chosen.latitude,chosen.longitude)) {
-      const pt=[chosen.latitude,chosen.longitude];points.push(pt);
-      L.circleMarker(pt,{radius:11,color:"#1d6a5f",fillColor:"#94e2a9",fillOpacity:1,weight:3}).bindPopup("Nuevo destino por confirmar: "+chosen.label).addTo(group);
-    }
-    const byId=Object.fromEntries(valid.map(o=>[o.id,[o.geo.latitude,o.geo.longitude]]));
-    if(preview){
-      // Comparación del prototipo: las dos secuencias sobre el mismo mapa.
-      // La base es una referencia esquemática; no se presenta como ruta vial real.
-      if(points.length>2){
-        L.polyline([...points,points[0]],{
-          color:"#64748b",weight:3,dashArray:"7 7",opacity:.9
-        }).bindPopup("Secuencia base · conectores esquemáticos").addTo(group);
-      }
-      if(preview.route_geometry?.length){
-        L.polyline(preview.route_geometry.map(([lng,lat])=>[lat,lng]),{
-          color:"#e5a219",weight:5,opacity:.9
-        }).bindPopup("Secuencia optimizada · geometría vial estimada").addTo(group);
-      }else{
-        const p=[points[0],...preview.ordered_order_ids.map(id=>byId[id]).filter(Boolean),points[0]];
-        if(p.length>2)L.polyline(p,{
-          color:"#e5a219",weight:4,dashArray:"2 5"
-        }).bindPopup("Secuencia optimizada · conectores esquemáticos").addTo(group);
-      }
-    } else if(points.length>1) {
-      L.polyline([...points,points[0]],{color:"#758c9d",weight:2,dashArray:"5 7"}).addTo(group);
-    }
-    if(points.length>1) map.current.fitBounds(L.latLngBounds(points).pad(.25),{maxZoom:14});
-  },[orders,depot,preview,chosen,savedRoute,centerLabel,gps]);
-  return <div className="mapWrap"><div ref={ref} className="map" />
-    {preview&&!savedRoute&&<div className="map-comparison-legend" aria-label="Comparación de rutas">
-      <span><i className="map-base-line"/>Base · secuencia esquemática</span>
-      <span><i className="map-optimized-line"/>Optimizada · {preview.route_geometry?"vial estimada":"esquemática"}</span>
-    </div>}
-    <span className="mapCaption">{savedRoute ? (savedRoute.geometry_origin==="openrouteservice"?"Ruta guardada · recorrido vial estimado":"Ruta guardada · conectores esquemáticos, NO recorrido vial") : preview ? "Comparación base vs. optimizada · ambas secuencias estimadas" : "Orden original · conectores esquemáticos"}</span>
+    if(newPoint&&inside(newPoint.lat,newPoint.lng))L.marker([newPoint.lat,newPoint.lng],{icon:pinIcon("+","new",true),zIndexOffset:400})
+      .bindPopup(textNode("Nuevo destino por confirmar: "+newPoint.label)).addTo(group);
+    if(gps)L.marker([gps.latitude,gps.longitude],{icon:L.divIcon({className:"",html:`<span class="pin gps ${gps.status}"></span>`,iconSize:[20,20],iconAnchor:[10,10]}),zIndexOffset:900})
+      .bindPopup(textNode("GPS "+gps.status+" · precisión "+Math.round(gps.accuracy_m)+" m")).addTo(group);
+    if(fresh)animated.current=animKey;
+  },[depot,stops,baseLine,optLine,optSolid,newPoint,gps,animKey]);
+  return <div className={"mapWrap"+(compact?" compact":"")}>
+    <div ref={ref} className="map"/>
+    {legend&&<div className="map-legend" aria-label="Leyenda del mapa">{legend}</div>}
+    {caption&&<span className="map-caption">{caption}</span>}
   </div>;
 }
+const LegendLines=({solid})=><><span><i className="swatch base"/>Orden de registro</span><span><i className="swatch"/>Optimizada · {solid?"vial estimada":"esquemática"}</span></>;
 
-
-function ExecutiveDashboard({orders,routes,coverage,refresh,busy,user}) {
+/* ---------- tablero ---------- */
+function Dashboard({orders,routes,coverage,refresh,busy,user,onPickOrderState,onOpenRoute}){
   const [state,setState]=useState("ALL");
-  const scope=filterRoutes(routes,state), k=summarizeOperations(orders,scope);
+  const scope=filterRoutes(routes,state), k=summarizeOperations(orders,scope), all=summarizeOperations(orders,routes);
   const indicators=projectRouteIndicators(scope).slice(0,8);
   const orderStates=["PENDING","ASSIGNED","IN_TRANSIT","DELIVERED","FAILED"];
-  const shades=["#ffc75c","#6daefa","#9b88fd","#36d9a8","#ff7d91"];
   const ratio=n=>k.orderCount?((100*n/k.orderCount).toFixed(2)+"%"):"0%";
-  return <section className="executive" aria-label="Centro de control ejecutivo">
-    <div className="executive-top">
-      <div><span className="eyebrow">SMARTROUTE INTELLIGENCE / COMMAND CENTER</span>
-        <h1>La operación, <em>en una mirada.</em></h1>
-        <p>Centro de control del piloto · Firebase + Firestore · Indicadores calculados únicamente desde datos consultados.</p></div>
-      <div className="executive-actions"><span className="signal"><span className="signal-dot"/>{user?"SESIÓN AUTENTICADA":"SIN SESIÓN"}</span>
-        <button disabled={!user||busy} onClick={refresh}>{busy?"Actualizando…":"↻ Actualizar tablero"}</button></div>
+  const [grown,setGrown]=useState(false);
+  useEffect(()=>{const t=requestAnimationFrame(()=>setGrown(true));return ()=>cancelAnimationFrame(t);},[]);
+  const nOrders=useCountUp(k.orderCount), nRoutes=useCountUp(k.routeCount), rate=useCountUp(k.deliveryRate,1);
+  const maxBase=Math.max(1,...indicators.map(i=>i.baselineSeconds||0));
+  return <>
+    <div className="grid-kpi">
+      <div className="kpi"><span className="lbl">Pedidos</span><span className="val">{nOrders}</span><span className="sub">{k.ordersByState.PENDING} pendientes de planificar</span></div>
+      <div className="kpi"><span className="lbl">Rutas</span><span className="val">{nRoutes}</span><span className="sub">{state==="ALL"?"Todas las consultadas":stateLabel[state]}</span></div>
+      <div className="kpi"><span className="lbl">Efectividad de entrega</span><span className="val">{k.deliveryRate===null?"—":rate+" %"}</span><span className="sub">{k.delivered} entregados de {k.resolved} resueltos</span></div>
+      <div className="kpi hl gauge-card"><span className="lbl">Mejora estimada</span><Gauge pct={k.estimatedImprovement}/><span className="sub">{k.estimatedRoutes} rutas · matriz vial, no observado</span></div>
     </div>
-    <div className="executive-kpis">
-      <div className="executive-kpi"><span>PEDIDOS</span><strong>{k.orderCount}</strong><small>Registros recuperados</small></div>
-      <div className="executive-kpi"><span>RUTAS</span><strong>{k.routeCount}</strong><small>{state==="ALL"?"Todas las consultadas":stateLabel[state]}</small></div>
-      <div className="executive-kpi"><span>EFECTIVIDAD</span><strong>{k.deliveryRate===null?"—":k.deliveryRate.toFixed(1)+"%"}</strong><small>Entregadas / resueltas</small></div>
-      <div className="executive-kpi accent-kpi"><span>MEJORA ESTIMADA</span><strong>{k.estimatedImprovement===null?"—":k.estimatedImprovement.toFixed(1)+"%"}</strong><small>{k.estimatedRoutes} rutas · tiempos de matriz vial</small></div>
-    </div>
-    <div className="executive-panels">
-      <div className="exec-chart">
-        <div className="exec-chart-title"><div><b>Pipeline de pedidos</b><span>Distribución por estado</span></div><span className="live-tag">FIRESTORE</span></div>
-        <div className="stacked-meter" role="img" aria-label="Distribución de pedidos por estado">
-          {orderStates.map((st,i)=><span key={st} style={{width:ratio(k.ordersByState[st]),background:shades[i]}}/>)}
+    <div className="grid2 even">
+      <section className="card" aria-label="Pedidos por estado">
+        <div className="card-head"><h2>Pedidos por estado</h2><span className="small">Clic en un estado para ver esos pedidos</span></div>
+        <div className="stacked big" role="group" aria-label="Distribución de pedidos por estado">
+          {orderStates.map(st=><button type="button" key={st} title={one[st]+": "+k.ordersByState[st]} aria-label={"Ver pedidos "+stateLabel[st]+": "+k.ordersByState[st]}
+            onClick={()=>onPickOrderState(st)} style={{width:grown?ratio(k.ordersByState[st]):"0%",background:STATE_COLOR[st]}}/>)}
         </div>
-        <div className="exec-bars">{orderStates.map((st,i)=><div className="exec-bar-line" key={st}>
-          <div className="exec-bar-name"><i style={{background:shades[i]}}/>{stateLabel[st]}</div>
-          <div className="exec-track"><div style={{width:ratio(k.ordersByState[st]),background:shades[i]}}/></div><b>{k.ordersByState[st]}</b>
-        </div>)}</div>
-      </div>
-      <div className="exec-chart">
-        <div className="exec-chart-title"><div><b>Estado de rutas</b><span>Filtro ejecutivo interactivo</span></div><span className="live-tag">OPERACIÓN</span></div>
-        <div className="route-chips" role="group" aria-label="Filtrar rutas del tablero">
-          {ROUTE_STATES.map(st=><button key={st} className={state===st?"chip selected":"chip"} aria-pressed={state===st} onClick={()=>setState(st)}>{stateLabel[st]}</button>)}
-        </div>
-        <div className="route-mini-grid">{["PLANNED","ACTIVE","COMPLETED","CANCELLED"].map(st=><div className="route-mini" key={st}>
+        <div className="legend-rows">{orderStates.map(st=><button type="button" className="legend-row" key={st} onClick={()=>onPickOrderState(st)}>
+          <span><i style={{background:STATE_COLOR[st]}}/>{stateLabel[st]}</span>
+          <span className="track"><span style={{width:grown?ratio(k.ordersByState[st]):"0%",background:STATE_COLOR[st]}}/></span>
+          <b>{k.ordersByState[st]}</b>
+        </button>)}</div>
+      </section>
+      <section className="card" aria-label="Rutas por estado">
+        <div className="card-head"><h2>Rutas</h2><span className="small">Filtra el tablero</span></div>
+        <Segmented label="Filtrar rutas del tablero" value={state} onChange={setState}
+          options={ROUTE_STATES.map(st=>({value:st,label:stateLabel[st],count:st==="ALL"?all.routeCount:all.routesByState[st],color:st==="ALL"?null:STATE_COLOR[st]}))}/>
+        <div className="route-counts">{["PLANNED","ACTIVE","COMPLETED","CANCELLED"].map(st=><div key={st} className={state===st?"on":""}>
           <span>{stateLabel[st]}</span><strong>{k.routesByState[st]}</strong></div>)}</div>
-        <div className="exec-note">{k.resolved} pedidos resueltos · {k.delivered} entregados · {k.failed} fallidos.</div>
-      </div>
+        <p className="small">{k.resolved} pedidos resueltos · {k.delivered} entregados · {k.failed} no entregados.</p>
+      </section>
     </div>
-    <section className="operator-indicators" aria-label="US-011 Indicadores de rutas y evidencia">
-      <div className="operator-indicators-head">
-        <div><span className="eyebrow">US-011 · MÉTRICAS VERIFICABLES</span>
-          <h2>Rendimiento de las rutas</h2>
-          <p>Comparación de tiempo y distancia para el mismo conjunto de paradas. Son <strong>estimaciones de matriz vial</strong>, no desplazamientos observados.</p></div>
-        <span className="operator-scope">{indicators.length} de {scope.length} rutas visibles</span>
-      </div>
-      {indicators.length ? <div className="operator-table-scroll">
-        <table className="operator-metrics-table">
-          <thead><tr><th scope="col">Ruta / estado</th><th scope="col">Paradas</th><th scope="col">Tiempo base → optimizado</th><th scope="col">Mejora tiempo</th><th scope="col">Distancia base → optimizada</th><th scope="col">Mejora distancia</th><th scope="col">Origen</th></tr></thead>
-          <tbody>{indicators.map(item=><tr key={item.id}>
-            <td><strong title={item.id}>{item.id.slice(0,8)}…</strong><small>{stateLabel[item.status]||item.status}</small></td>
-            <td>{item.stopCount}</td>
-            <td>{item.baselineSeconds===null?"Sin dato":`${mins(item.baselineSeconds)} → ${mins(item.optimizedSeconds)}`}<small>{item.baselineSeconds===null?"—":`${item.baselineSeconds} → ${item.optimizedSeconds} s exactos`}</small></td>
-            <td className="operator-highlight">{item.timeImprovement===null?"—":item.timeImprovement.toFixed(2)+" %"}</td>
-            <td>{item.baselineMeters===null?"Sin dato":`${km(item.baselineMeters)} → ${km(item.optimizedMeters)}`}</td>
-            <td className="operator-highlight">{item.distanceImprovement===null?"—":item.distanceImprovement.toFixed(2)+" %"}</td>
-            <td><span className="estimate-label">ESTIMADO</span></td>
-          </tr>)}</tbody>
-        </table>
-      </div> : <p className="operator-no-data">Aún no hay rutas consultadas para este filtro. Actualiza el tablero para ver las métricas disponibles.</p>}
-      <p className="operator-indicators-foot">No se dispone aquí de tiempos observados ni de medición de puntualidad. No se calcula semáforo, no se exportan resultados y los porcentajes no prueban ahorro real. {coverage.routesTruncated?"La consulta tiene páginas pendientes: la cobertura es parcial.":""}</p>
+    <section className="card" aria-label="Indicadores de rutas US-011">
+      <div className="card-head"><div><h2>Rendimiento de las rutas</h2>
+        <p className="small">Tiempo y distancia para el mismo conjunto de paradas. Son estimaciones de matriz vial, no desplazamientos observados.</p></div>
+        <span className="estimate">{indicators.length} de {scope.length} rutas</span></div>
+      {indicators.length?<div className="tbl-wrap"><table className="tbl-anim">
+        <thead><tr><th>Ruta</th><th>Estado</th><th>Paradas</th><th>Orden de registro vs. optimizada</th><th>Mejora tiempo</th><th>Distancia</th><th>Mejora distancia</th><th>Origen</th></tr></thead>
+        <tbody key={state}>{indicators.map((item,i)=><tr key={item.id} className="clickable" style={{"--i":i}} onClick={()=>onOpenRoute(item.id)} title="Abrir ruta">
+          <td><span className="mono">{short(item.id)}</span></td>
+          <td><Pill status={item.status}/></td>
+          <td className="num">{item.stopCount}</td>
+          <td style={{minWidth:220}}>{item.baselineSeconds===null?"Sin dato":<div className="duo-bars">
+            <div><i style={{width:(100*item.baselineSeconds/maxBase)+"%"}}/><span>{mins(item.baselineSeconds)}</span></div>
+            <div className="opt"><i style={{width:(100*item.optimizedSeconds/maxBase)+"%"}}/><span>{mins(item.optimizedSeconds)}</span></div>
+          </div>}</td>
+          <td className="num gainc">{item.timeImprovement===null?"—":"−"+item.timeImprovement.toFixed(2)+" %"}</td>
+          <td className="num">{item.baselineMeters===null?"Sin dato":`${km(item.baselineMeters)} → ${km(item.optimizedMeters)}`}</td>
+          <td className="num gainc">{item.distanceImprovement===null?"—":"−"+item.distanceImprovement.toFixed(2)+" %"}</td>
+          <td><span className="estimate">ESTIMADO</span></td>
+        </tr>)}</tbody></table></div>
+      :<p className="empty">Aún no hay rutas consultadas para este filtro. Actualiza el tablero para ver las métricas disponibles.</p>}
+      <p className="fineprint">No se dispone aquí de tiempos observados ni de medición de puntualidad. No se calcula semáforo y los porcentajes no prueban ahorro real.
+        {coverage.ordersTruncated||coverage.routesTruncated?" Atención: datos parciales por límite de páginas.":" Vista calculada sobre todas las páginas recuperadas."}</p>
     </section>
-    <div className="executive-footer"><span>{coverage.ordersTruncated||coverage.routesTruncated?"ATENCIÓN: datos parciales por límite de páginas":"Vista calculada sobre todas las páginas recuperadas"}</span>
-      <span>Sin GPS observado · sin puntualidad medida · ahorros estimados</span></div>
-  </section>;
+    <div className="actions"><button className="btn" disabled={!user||busy} onClick={refresh}>{busy?"Actualizando…":"Actualizar tablero"}</button></div>
+  </>;
 }
 
+/* ---------- aplicación ---------- */
 function App(){
   const [user,setUser]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[orders,setOrders]=useState([]),[form,setForm]=useState(starting),[depot,setDepot]=useState({latitude:"-12.095",longitude:"-77.035"}),[preview,setPreview]=useState(null),[status,setStatus]=useState("Inicia sesión para consultar pedidos.");
   const [suggestions,setSuggestions]=useState([]),[searchState,setSearchState]=useState(""),[confirmed,setConfirmed]=useState(false),[searching,setSearching]=useState(false);
@@ -206,6 +270,14 @@ function App(){
   const [trackingLink,setTrackingLink]=useState(null);
   const [trackingNotice,setTrackingNotice]=useState("");
   const [coverage,setCoverage]=useState({ordersTruncated:false,routesTruncated:false});
+  const [view,setView]=useState("dashboard");
+  const [theme,setTheme]=useState(()=>{try{return localStorage.getItem("sr-theme")||"";}catch{return "";}});
+  useEffect(()=>{
+    if(theme)document.documentElement.dataset.theme=theme;else delete document.documentElement.dataset.theme;
+    try{theme?localStorage.setItem("sr-theme",theme):localStorage.removeItem("sr-theme");}catch{}
+  },[theme]);
+  const darkNow=theme?theme==="dark":Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+
   useEffect(()=>auth?onAuthStateChanged(auth,u=>{setUser(u);setPreview(null);setOrders([]);setSavedRoutes([]);setSavedRoute(null);setDrivers([]);setSelectedDriver("");setCenters([]);setEditingCenter(null);setCurrentCenterId(null);setTrackingLink(null);setTrackingNotice("");pendingSaveKey.current=null;pendingAssignmentKey.current=null;setStatus(u?"Sesión iniciada. Consulta tus pedidos.":"Inicia sesión para consultar pedidos.");},e=>setError(e.code)):undefined,[]);
   useEffect(()=>{
     if(!user||form.latitude!==null||form.address_label.trim().length<3){
@@ -374,7 +446,7 @@ function App(){
     });
     setPreview(p);setSavedRoute(null);pendingSaveKey.current=crypto.randomUUID();setStatus("Secuencia optimizada con matriz vial. Resultado estimado, no observado.");
   });
-    const refreshSaved=()=>run(async()=>{
+  const refreshSaved=()=>run(async()=>{
     const x=await getAllRoutes(await token());
     setSavedRoutes(x.items);setCoverage(old=>({...old,routesTruncated:x.truncated}));
     setStatus(x.items.length+" rutas optimizadas recuperadas de Firestore."+(x.truncated?" Consulta parcial.":""));
@@ -452,6 +524,7 @@ function App(){
     setOrders(ordersResult.items.map(o=>({...o,checked:false})));
     setSavedRoutes(routesResult.items);setCoverage({ordersTruncated:ordersResult.truncated,routesTruncated:routesResult.truncated});
     setStatus("Ruta "+saved.id.slice(0,8)+" guardada en Firestore como PLANNED. Pedidos reservados.");
+    setView("routes");
     try { await showSavedRoute(saved.id); }
     catch { setStatus("Ruta guardada; vuelve a seleccionarla en Rutas guardadas para ver el mapa."); }
   });
@@ -476,175 +549,357 @@ function App(){
     try{await navigator.clipboard.writeText(trackingLink.url);setTrackingNotice("Enlace copiado. Compártelo únicamente con el destinatario.");}
     catch{setTrackingNotice("Copia el enlace desde el campo de texto.");}
   };
+  function toggleOrder(o,checked){
+    if(busy||o.status!=="PENDING")return;
+    setOrders(old=>old.map(x=>x.id===o.id?{...x,checked}:x));setPreview(null);pendingSaveKey.current=null;
+  }
+  const openRoute=id=>{setView("routes");run(()=>showSavedRoute(id));};
+  const pickOrderState=st=>{setOrderState(st);setOrderSearch("");setView("orders");};
+
   const selected=orders.filter(o=>o.checked);
   const visibleOrders=filterOrders(orders,orderState,orderSearch);
   const visibleRoutes=filterRoutes(savedRoutes,routeListState);
-  return <div className="app">
-    <header><div className="brand"><span className="brandmark">↝</span><div><b>SmartRoute <em>AI</em></b><small>CENTRO DE OPERACIONES · PILOTO</small></div></div><div className="identity">{user?<><span>{user.email}</span><button className="outline" onClick={()=>run(()=>signOut(auth))}>Salir</button></>:<button onClick={()=>run(()=>signInWithPopup(auth,new GoogleAuthProvider()))} disabled={!configured||busy}>Entrar con Google</button>}</div></header>
-    <div className="subhead"><span>UPN Capstone · Lima Metropolitana</span><span className="tag">DATOS DE PEDIDOS SINTÉTICOS · MATRIZ ESTIMADA</span></div>
-    {!configured&&<div className="notice error">El frontend aún no tiene configuración Firebase/gateway. Revisa las variables del servicio Cloud Run.</div>}
-    {error&&<div className="notice error" role="alert">{error}</div>}
-    <div className="notice" role="status">{status}</div>
-    <ExecutiveDashboard orders={orders} routes={savedRoutes} coverage={coverage} refresh={refreshExecutive} busy={busy} user={user}/>
-    <main>
-      <aside>
-        <section className="panel">
-          <div className="panelhead"><h2>01 · Pedidos</h2><button className="outline" onClick={load} disabled={!user||busy}>Actualizar</button></div>
-          <p>Busca una dirección ficticia, selecciona una sugerencia y confirma el punto sobre el mapa. No necesitas ingresar coordenadas.</p>
-          <form onSubmit={e=>{e.preventDefault();create()}} className="form">
-            <label htmlFor="address-search">Buscar dirección (piloto Lima)</label>
-            <input id="address-search" required minLength={3} maxLength={120} autoComplete="off" value={form.address_label}
-              onChange={e=>{setForm({address_label:e.target.value,latitude:null,longitude:null,precision:null});setConfirmed(false);setSuggestions([]);}}
-              placeholder="Ej. Av. Arequipa 1200, Lima" role="combobox" aria-autocomplete="list" aria-expanded={suggestions.length>0} aria-controls="address-options"/>
-            {searching&&<span className="lookup-status">Buscando…</span>}
-            {suggestions.length>0&&<div id="address-options" className="suggestions" role="listbox" aria-label="Direcciones encontradas">
-              {suggestions.map(s=><button type="button" role="option" aria-selected="false" key={s.id} className="suggestion"
-                onClick={()=>selectAddress(s)}><span>📍 {s.label}</span><small>{s.precision==="precise"?"Número identificado":"Ubicación aproximada"}</small></button>)}
-            </div>}
-            {!form.precision&&searchState&&!searching&&<div className="lookup-status" role="status">{searchState}</div>}
-            {form.latitude!==null&&<div className={form.precision==="precise"?"location-ok":"location-warning"} role="status">
-              <strong>{form.precision==="precise"?"✓ Dirección seleccionada":"⚠ Ubicación aproximada"}</strong>
-              <span>{form.latitude.toFixed(5)}, {form.longitude.toFixed(5)}</span>
-              {form.precision!=="precise"&&<label className="location-confirm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Confirmo que el punto es válido para la entrega ficticia</label>}
-            </div>}
-            <button type="submit" disabled={!user||busy||form.latitude===null||(form.precision!=="precise"&&!confirmed)}>Guardar pedido</button>
-          </form>
-          <div className="panelhead"><h3>Pedidos en Firestore</h3><span className="count">{selected.length} seleccionados</span></div>
-          <div className="filter-grid"><label>Estado del pedido<select aria-label="Filtrar pedidos por estado" value={orderState} onChange={e=>setOrderState(e.target.value)}>
-            {ORDER_STATES.map(st=><option key={st} value={st}>{stateLabel[st]}</option>)}
-          </select></label><label>Buscar dirección o ID<input type="search" aria-label="Buscar pedidos" placeholder="Buscar pedido…" value={orderSearch} onChange={e=>setOrderSearch(e.target.value)}/></label></div>
-          <p className="filter-result" role="status">{visibleOrders.length} de {orders.length} pedidos visibles{coverage.ordersTruncated?" · Consulta parcial":""}</p>
-          <div className="orders">{visibleOrders.length?visibleOrders.map(o=><div className="order" key={o.id}>
-            <label className="order-identity"><input type="checkbox" checked={o.checked} disabled={busy||o.status!=="PENDING"} onChange={e=>{setOrders(old=>old.map(x=>x.id===o.id?{...x,checked:e.target.checked}:x));setPreview(null);pendingSaveKey.current=null}}/><span><strong>{o.address_label}</strong><small>{stateLabel[o.status]||o.status} · {o.id.slice(0,8)}</small></span></label>
-            <button type="button" className="outline tracking-action" disabled={!user||busy||!CUSTOMER_TRACKING_URL} onClick={()=>issueTrackingLink(o)} title="Solo pedidos sintéticos; requiere habilitación de US-016 en API y gateway">Crear enlace</button>
-          </div>): <p className="empty">{orders.length?"No hay pedidos con este filtro.":"No hay pedidos cargados. Pulsa Actualizar."}</p>}</div>
-          {trackingNotice&&<p className="tracking-notice" role="status">{trackingNotice}</p>}
-          {trackingLink&&<div className="tracking-share" aria-label="Enlace temporal de seguimiento">
-            <strong>Seguimiento · pedido {trackingLink.orderId.slice(0,8)}</strong>
-            <p>Enlace privado temporal. Caduca: {trackingLink.expiresAt?new Date(trackingLink.expiresAt).toLocaleString("es-PE"):"según el servidor"}.</p>
-            <input type="text" aria-label="Enlace de seguimiento del destinatario" readOnly value={trackingLink.url} onFocus={e=>e.target.select()}/>
-            <div className="tracking-share-actions">
-              <button type="button" disabled={busy} onClick={copyTrackingLink}>Copiar enlace</button>
-              <button type="button" className="outline" disabled={busy} onClick={revokeTrackingLink}>Revocar enlace</button>
-            </div>
-            <small>El enlace permite consultar el estado del pedido sin iniciar sesión. No lo publiques.</small>
-          </div>}
+  const orderById=useMemo(()=>Object.fromEntries(orders.map(o=>[o.id,o])),[orders]);
+  const summary=summarizeOperations(orders,savedRoutes);
+  const activeCenters=centers.filter(c=>c.active);
+  const centerReady=Boolean(currentCenterId)&&distributionCenterReady(centerChoice,centerConfirmed,centerName,inside);
+  const depotPoint=useMemo(()=>({lat:Number(depot.latitude),lng:Number(depot.longitude),label:centerName.trim()||"Centro de distribución"}),[depot,centerName]);
+
+  // Mapa del planificador: base en orden de registro y, si existe, la secuencia optimizada.
+  const plannerMap=useMemo(()=>{
+    const valid=selected.filter(o=>inside(o.geo.latitude,o.geo.longitude));
+    const d=[depotPoint.lat,depotPoint.lng];
+    const pos=Object.fromEntries(valid.map(o=>[o.id,[o.geo.latitude,o.geo.longitude]]));
+    const seq=preview?Object.fromEntries(preview.ordered_order_ids.map((id,i)=>[id,i+1])):Object.fromEntries(valid.map((o,i)=>[o.id,i+1]));
+    const stops=valid.map(o=>({lat:o.geo.latitude,lng:o.geo.longitude,label:o.address_label,n:seq[o.id]}));
+    const baseLine=valid.length?[d,...valid.map(o=>pos[o.id]),d]:null;
+    let optLine=null, optSolid=false;
+    if(preview){
+      if(preview.route_geometry?.length){optLine=preview.route_geometry.map(([lng,lat])=>[lat,lng]);optSolid=true;}
+      else optLine=[d,...preview.ordered_order_ids.map(id=>pos[id]).filter(Boolean),d];
+    }
+    return {stops,baseLine,optLine,optSolid,animKey:preview?preview.matrix_fingerprint+preview.ordered_order_ids.join():null};
+  },[selected.map(o=>o.id).join(),preview,depotPoint]);
+
+  const routeMap=useMemo(()=>{
+    if(!savedRoute)return null;
+    const d=[savedRoute.depot.latitude,savedRoute.depot.longitude];
+    const byId=Object.fromEntries((savedRoute.stops||[]).map(s=>[s.id,[s.geo.latitude,s.geo.longitude]]));
+    const stops=(savedRoute.stops||[]).map(s=>({lat:s.geo.latitude,lng:s.geo.longitude,label:s.address_label,n:s.sequence,status:orderById[s.id]?.status}));
+    const base=(savedRoute.baseline_order_ids||[]).map(id=>byId[id]).filter(Boolean);
+    const solid=Boolean(savedRoute.route_geometry?.length);
+    const optLine=solid?savedRoute.route_geometry.map(([lng,lat])=>[lat,lng]):(stops.length?[d,...stops.map(s=>[s.lat,s.lng]),d]:null);
+    return {depot:{lat:d[0],lng:d[1],label:savedRoute.distribution_center_name||"Centro de distribución de la ruta"},stops,
+      baseLine:base.length?[d,...base,d]:null,optLine,optSolid:solid,animKey:savedRoute.id};
+  },[savedRoute,orderById]);
+
+  const orderMapPoint=useMemo(()=>form.latitude===null?null:{lat:form.latitude,lng:form.longitude,label:form.address_label},[form]);
+
+  const nav=[
+    ["dashboard","Indicadores",null],
+    ["orders","Pedidos",summary.ordersByState.PENDING||null],
+    ["planner","Planificar ruta",selected.length||null],
+    ["routes","Rutas guardadas",savedRoutes.length||null],
+    ["centers","Sedes",activeCenters.length||null],
+  ];
+  const heads={
+    dashboard:["Operación · Lima Metropolitana","Indicadores del piloto"],
+    orders:["Operación · Lima Metropolitana","Pedidos"],
+    planner:["Planificación"+(currentCenterId?" · "+centerName:""),"Nueva ruta"],
+    routes:savedRoute?["Rutas guardadas · "+(savedRoute.distribution_center_name||"sin sede"),"Ruta "+short(savedRoute.id)]:["Planificación","Rutas guardadas"],
+    centers:["Configuración","Sedes de distribución"],
+  };
+
+  if(!user) return <div className="login">
+    <section className="login-sign">
+      <div className="brand"><BrandMark size={40}/><b>SmartRoute <span>AI</span></b></div>
+      <div><h1>Rutas de última milla con menos vueltas.</h1>
+        <p>Consola del operador para el piloto en Lima: registra pedidos, compara el orden de registro con la ruta optimizada y asigna conductores.</p></div>
+      <svg className="login-road" viewBox="0 0 800 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-20 90 C 200 20, 420 120, 820 40" stroke="var(--accent)" strokeWidth="6" fill="none" strokeLinecap="round"/>
+      </svg>
+    </section>
+    <section className="login-box">
+      <h2>Inicia sesión</h2>
+      <p className="small">Usa la cuenta de Google habilitada con rol de operador. Los pedidos del piloto son sintéticos.</p>
+      {!configured&&<div className="alert bad" role="alert"><div><b>Falta configuración.</b> El frontend aún no tiene configuración Firebase/gateway. Revisa las variables del servicio Cloud Run.</div></div>}
+      {error&&<div className="alert bad" role="alert"><div>{error}</div></div>}
+      <button className="btn gbtn block" onClick={()=>run(()=>signInWithPopup(auth,new GoogleAuthProvider()))} disabled={!configured||busy}>
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.8-6A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>
+        {busy?"Abriendo Google…":"Entrar con Google"}</button>
+      <p className="fineprint">API v1 vía gateway privado · Cloud Run us-central1. Las cifras de ruta son estimaciones de matriz vial.</p>
+    </section>
+  </div>;
+
+  return <div className="console">
+    <aside className="side">
+      <div className="brand"><BrandMark/><b>SmartRoute <span>AI</span></b></div>
+      <div className="who"><b>{user.displayName||user.email}</b><span>{user.displayName?user.email:"Sesión Google"}</span></div>
+      <nav aria-label="Secciones">{nav.map(([id,label,badge])=><button key={id} aria-current={view===id?"page":undefined}
+        onClick={()=>{setView(id);if(id==="routes"&&view==="routes")setSavedRoute(null);}}>
+        <span>{label}</span>{badge!==null&&<span className="badge">{badge}</span>}</button>)}</nav>
+      <div className="foot">
+        <button className="btn" onClick={()=>setTheme(darkNow?"light":"dark")}>{darkNow?"Usar tema claro":"Usar tema oscuro"}</button>
+        <button className="btn" onClick={()=>run(()=>signOut(auth))}>Cerrar sesión</button>
+        <span>API v1 vía gateway privado · Cloud Run us-central1</span>
+      </div>
+    </aside>
+
+    <main className="work">
+      <div className="work-head">
+        <div><div className="crumbs">{heads[view][0]}</div><h1>{heads[view][1]}</h1></div>
+        <div className="head-tools">
+          {view==="planner"&&<Stepper steps={[
+            {label:"Sede",state:currentCenterId?"done":"now"},
+            {label:"Paradas",state:selected.length>=1&&selected.length<=10?"done":currentCenterId?"now":""},
+            {label:"Optimizar",state:preview?"done":selected.length?"now":""},
+            {label:"Guardar",state:preview?"now":""}]}/>}
+          {view==="routes"&&savedRoute&&(savedRoute.status==="CANCELLED"?<Pill status="CANCELLED"/>:<Stepper steps={routeSteps(savedRoute.status)}/>)}
+          <span className="origin">Datos sintéticos</span>
+        </div>
+      </div>
+      {error&&<div className="alert bad" role="alert"><div><b>No se completó la acción.</b> {error}</div></div>}
+      <p className="statusline" role="status">{status}</p>
+
+      {view==="dashboard"&&<Dashboard orders={orders} routes={savedRoutes} coverage={coverage} refresh={refreshExecutive} busy={busy} user={user}
+        onPickOrderState={pickOrderState} onOpenRoute={openRoute}/>}
+
+      {view==="orders"&&<div className="grid2 wide">
+        <section className="card" aria-label="Pedidos">
+          <div className="card-head"><h2>Pedidos en Firestore</h2><button className="btn sm" onClick={load} disabled={busy}>Actualizar</button></div>
+          <Segmented label="Filtrar pedidos por estado" value={orderState} onChange={setOrderState}
+            options={ORDER_STATES.map(st=>({value:st,label:stateLabel[st],count:st==="ALL"?orders.length:summary.ordersByState[st],color:st==="ALL"?null:STATE_COLOR[st]}))}/>
+          <div className="searchbar">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2"/><path d="m20 20-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+            <input type="search" aria-label="Buscar pedidos" placeholder="Buscar por dirección, código de pedido o ruta" value={orderSearch} onChange={e=>setOrderSearch(e.target.value)}/>
+            <span className="count" role="status"><b>{visibleOrders.length}</b> de {orders.length}{coverage.ordersTruncated?" · parcial":""}</span>
+          </div>
+          {visibleOrders.length?<div className="tbl-wrap tall"><table className="tbl-anim">
+            <thead><tr><th><span className="sr-only">Seleccionar</span></th><th>Pedido</th><th>Dirección</th><th>Estado</th><th>Ruta</th><th>Registro</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+            <tbody key={orderState+"|"+orderSearch}>{visibleOrders.map((o,i)=><tr key={o.id} style={{"--i":Math.min(i,14)}}
+              className={(o.checked?"selected ":"")+(o.status==="PENDING"?"clickable":"")} onClick={e=>{if(e.target.closest("button,input"))return;toggleOrder(o,!o.checked);}}>
+              <td><input type="checkbox" aria-label={"Seleccionar pedido "+short(o.id)} checked={o.checked} disabled={busy||o.status!=="PENDING"} onChange={e=>toggleOrder(o,e.target.checked)}/></td>
+              <td><span className="mono">{short(o.id)}</span></td>
+              <td><span className="addr">{o.address_label}</span></td>
+              <td><Pill status={o.status}/></td>
+              <td>{o.route_id?<button className="btn ghost sm mono" onClick={()=>openRoute(o.route_id)}>{short(o.route_id)}</button>:"—"}</td>
+              <td className="num">{when(o.created_at)}</td>
+              <td><button type="button" className="btn sm" disabled={busy||!CUSTOMER_TRACKING_URL} onClick={()=>issueTrackingLink(o)} title="Solo pedidos sintéticos; requiere habilitación de US-016 en API y gateway">Crear enlace</button></td>
+            </tr>)}</tbody></table></div>
+          :<p className="empty">{orders.length?"No hay pedidos con este filtro.":"No hay pedidos cargados. Pulsa Actualizar."}</p>}
+          <div className="actions"><span className="small">{selected.length} seleccionados para planificar</span>
+            <button className="btn primary sm" disabled={!selected.length} onClick={()=>setView("planner")}>Planificar con {selected.length||"los"} seleccionados</button></div>
         </section>
-        <section className="panel">
-          <div className="panelhead"><h2>02 · Centro de distribución</h2><span className="count">ORIGEN Y RETORNO · 1 VEHÍCULO</span></div>
-          <div className="center-master">
-            <div className="panelhead"><h3>Catálogo de sedes</h3><button type="button" className="outline" disabled={!user||busy} onClick={refreshCenters}>↻ Actualizar</button></div>
-            <label>Buscar sede<input type="search" aria-label="Buscar sedes registradas" value={centerMasterQuery} onChange={e=>setCenterMasterQuery(e.target.value)} placeholder="Código, nombre o dirección"/></label>
-            <p className="fineprint" role="status">{centerMasterNotice}{centerListPartial?" · Vista parcial por paginación":""}</p>
-            <div className="center-master-list">
-              {centers.filter(c=>[c.name,c.code,c.address_label].some(v=>String(v).toLocaleLowerCase("es-PE").includes(centerMasterQuery.trim().toLocaleLowerCase("es-PE")))).map(c=><div className="center-master-item" key={c.id}>
-                <div className="center-master-description"><strong>{c.name}</strong><small>{c.code} · {c.active?"ACTIVA":"INACTIVA"} · {c.address_label}</small></div>
-                <div className="center-master-actions">
-                  <button type="button" disabled={busy||!c.active} onClick={()=>chooseSavedCenter(c)}>Elegir</button>
-                  <button type="button" className="outline" disabled={busy||!c.active} onClick={()=>beginCenterEdit(c)}>Editar</button>
-                  <button type="button" className="outline" disabled={busy||!c.active} onClick={()=>deactivateCenter(c)}>Desactivar</button>
+        <div className="col sticky">
+          {(trackingNotice||trackingLink)&&<section className="share" aria-label="Enlace temporal de seguimiento">
+            {trackingLink&&<><strong>Seguimiento · pedido {short(trackingLink.orderId)}</strong>
+              <p className="small">Enlace privado temporal. Caduca: {trackingLink.expiresAt?new Date(trackingLink.expiresAt).toLocaleString("es-PE"):"según el servidor"}.</p>
+              <input type="text" aria-label="Enlace de seguimiento del destinatario" readOnly value={trackingLink.url} onFocus={e=>e.target.select()}/>
+              <div className="actions"><button type="button" className="btn sm primary" disabled={busy} onClick={copyTrackingLink}>Copiar enlace</button>
+                <button type="button" className="btn sm danger" disabled={busy} onClick={revokeTrackingLink}>Revocar enlace</button></div></>}
+            {trackingNotice&&<p className="small" role="status">{trackingNotice}</p>}
+            {trackingLink&&<p className="fineprint">Permite consultar el estado del pedido sin iniciar sesión. No lo publiques.</p>}
+          </section>}
+          <section className="card">
+            <h2>Nuevo pedido</h2>
+            <form onSubmit={e=>{e.preventDefault();create()}} className="form">
+              <div className="field"><label htmlFor="address-search">Dirección de entrega</label>
+                <input id="address-search" required minLength={3} maxLength={120} autoComplete="off" value={form.address_label}
+                  onChange={e=>{setForm({address_label:e.target.value,latitude:null,longitude:null,precision:null});setConfirmed(false);setSuggestions([]);}}
+                  placeholder="Ej. Av. Arequipa 1200, Lima" role="combobox" aria-autocomplete="list" aria-expanded={suggestions.length>0} aria-controls="address-options"/>
+                <span className="hint">Escribe al menos 3 letras y elige una sugerencia (búsqueda limitada a Lima).</span></div>
+              {searching&&<span className="small">Buscando…</span>}
+              {suggestions.length>0&&<div id="address-options" className="suggestions" role="listbox" aria-label="Direcciones encontradas">
+                {suggestions.map(s=><button type="button" role="option" aria-selected="false" key={s.id} className="suggestion" onClick={()=>selectAddress(s)}>
+                  <span>{s.label}</span><small>{s.precision==="precise"?"Número identificado":"Ubicación aproximada"}</small></button>)}
+              </div>}
+              {!form.precision&&searchState&&!searching&&<p className="small" role="status">{searchState}</p>}
+              {form.latitude!==null&&<div className={"location "+(form.precision==="precise"?"ok":"warn")} role="status">
+                <strong>{form.precision==="precise"?"Dirección seleccionada":"Ubicación aproximada"}</strong>
+                <span className="mono">{form.latitude.toFixed(5)}, {form.longitude.toFixed(5)}</span>
+                {form.precision!=="precise"&&<label className="check"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Confirmo que el punto es válido para la entrega ficticia</label>}
+              </div>}
+              <MapPanel compact depot={currentCenterId?depotPoint:null} newPoint={orderMapPoint} caption={orderMapPoint?"Punto por confirmar":"Elige una sugerencia para fijar el punto"}/>
+              <button className="btn primary" type="submit" disabled={busy||form.latitude===null||(form.precision!=="precise"&&!confirmed)}>Registrar pedido</button>
+            </form>
+          </section>
+        </div>
+      </div>}
+
+      {view==="planner"&&<div className="grid2">
+        <div className="col">
+          <MapPanel depot={depotPoint} stops={plannerMap.stops} baseLine={plannerMap.baseLine} optLine={plannerMap.optLine} optSolid={plannerMap.optSolid} animKey={plannerMap.animKey}
+            legend={preview?<LegendLines solid={plannerMap.optSolid}/>:null}
+            caption={preview?"Comparación base vs. optimizada · ambas secuencias estimadas":"Orden de registro · conectores esquemáticos"}/>
+          {preview?<>
+            <div className="compare">
+              <div className="metric"><span className="lbl"><i className="swatch base"/>Orden de registro</span><span className="val">{hm(preview.baseline_seconds)}</span><span className="sub">{km(preview.baseline_meters)} · {preview.baseline_seconds} s exactos</span></div>
+              <div className="metric hl"><span className="lbl"><i className="swatch"/>Optimizado (OR-Tools)</span><span className="val">{hm(preview.optimized_seconds)}</span><span className="sub">{km(preview.optimized_meters)} · {preview.optimized_seconds} s exactos</span></div>
+            </div>
+            <div className="gain"><strong>−{preview.improvement_pct.toFixed(2)} %</strong><span>Mejora estimada de tiempo, calculada con segundos exactos sobre la misma matriz. No es un tiempo observado.</span></div>
+            <p className="fineprint">Fuente: {preview.matrix_provider} · huella <span className="mono">{preview.matrix_fingerprint.slice(0,12)}…</span>{preview.warnings?.length?" · "+preview.warnings.join(". "):""}. Al guardar, el servidor vuelve a calcular y valida los pedidos; las métricas guardadas pueden diferir de la previsualización.</p>
+          </>:<p className="empty">Elige una sede y entre 1 y 10 pedidos pendientes, luego optimiza para comparar recorridos. No se genera ninguna cifra sin datos de la matriz vial.</p>}
+          <div className="actions">
+            <button className="btn primary" disabled={busy||selected.length<1||selected.length>10||!centerReady} onClick={optimize}>{busy?"Procesando…":preview?"Volver a optimizar":"Optimizar con OR-Tools"}</button>
+            {preview&&<button className="btn" disabled={busy||!centerReady} onClick={saveOptimized}>Guardar ruta optimizada</button>}
+          </div>
+          <p className="fineprint">Matrices obtenidas desde openrouteservice en el backend. La previsualización no reserva pedidos; al guardar se crea una ruta PLANNED.</p>
+        </div>
+        <div className="col sticky">
+          <section className="card">
+            <div className="field"><label htmlFor="planner-center">Sede de salida y retorno</label>
+              <select id="planner-center" value={currentCenterId||""} disabled={busy} onChange={e=>{const c=activeCenters.find(x=>x.id===e.target.value);if(c)chooseSavedCenter(c);}}>
+                <option value="">{activeCenters.length?"Elige una sede activa":"No hay sedes activas"}</option>
+                {activeCenters.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
+              </select>
+              <span className="hint">{currentCenterId?centerChoice?.label:<>Un vehículo, sale y vuelve a la sede. <button type="button" className="btn ghost sm" onClick={()=>setView("centers")}>Gestionar sedes</button></>}</span></div>
+          </section>
+          <section className="card">
+            <div className="card-head"><h2>{preview?"Paradas (orden optimizado)":"Pedidos pendientes"}</h2>
+              <span className="small">{preview?preview.ordered_order_ids.length+" paradas":selected.length+" de 10"}</span></div>
+            {preview?<>
+              <ol className="stoplist stops-scroll">
+                <li className="stop depot"><span className="seq">D</span><div><div className="addr">{centerName}</div><div className="meta">Salida</div></div></li>
+                {preview.ordered_order_ids.map((id,i)=>{const o=orderById[id];return <li className="stop" key={id}><span className="seq">{i+1}</span>
+                  <div><div className="addr">{o?.address_label||id}</div><div className="meta">Registrado {when(o?.created_at)}</div></div><span className="mono small">{short(id)}</span></li>;})}
+                <li className="stop depot"><span className="seq">D</span><div><div className="addr">{centerName}</div><div className="meta">Retorno</div></div></li>
+              </ol>
+              <button className="btn ghost" onClick={()=>{setPreview(null);pendingSaveKey.current=null;}}>Cambiar la selección</button>
+            </>:(()=>{const pend=orders.filter(o=>o.status==="PENDING");const order=Object.fromEntries(selected.map((o,i)=>[o.id,i+1]));
+              return pend.length?<ul className="stoplist stops-scroll">{pend.map(o=>{const on=Boolean(o.checked), full=!on&&selected.length>=10;
+                return <li key={o.id}><label className={"stop pick"+(on?" on":"")+(full?" disabled":"")}>
+                  <input type="checkbox" className="sr-only" checked={on} disabled={busy||full} onChange={e=>toggleOrder(o,e.target.checked)}/>
+                  <span className="seq">{on?order[o.id]:""}</span>
+                  <div><div className="addr">{o.address_label}</div><div className="meta">Registrado {when(o.created_at)}</div></div><span className="mono small">{short(o.id)}</span></label></li>;})}</ul>
+              :<p className="empty">No hay pedidos pendientes. Regístralos en Pedidos.</p>;})()}
+          </section>
+        </div>
+      </div>}
+
+      {view==="routes"&&!savedRoute&&<section className="card">
+        <div className="card-head"><h2>Rutas optimizadas</h2><button className="btn sm" disabled={busy} onClick={refreshSaved}>Actualizar rutas</button></div>
+        <Segmented label="Filtrar rutas por estado" value={routeListState} onChange={setRouteListState}
+          options={ROUTE_STATES.map(st=>({value:st,label:stateLabel[st],count:st==="ALL"?savedRoutes.length:summary.routesByState[st],color:st==="ALL"?null:STATE_COLOR[st]}))}/>
+        {visibleRoutes.length?<div className="tbl-wrap tall"><table className="tbl-anim">
+          <thead><tr><th>Ruta</th><th>Estado</th><th>Entregas</th><th>Tiempo optimizado</th><th>Distancia</th><th>Mejora estimada</th><th>Conductor</th></tr></thead>
+          <tbody key={routeListState}>{visibleRoutes.map((r,i)=><tr key={r.id} className="clickable" style={{"--i":Math.min(i,14)}} onClick={()=>run(()=>showSavedRoute(r.id))}>
+            <td><button className="btn ghost sm mono" onClick={e=>{e.stopPropagation();run(()=>showSavedRoute(r.id));}}>{short(r.id)}</button></td>
+            <td><Pill status={r.status}/></td><td className="num">{r.order_ids.length}</td>
+            <td className="num">{mins(r.optimized_seconds)}</td><td className="num">{km(r.optimized_meters)}</td>
+            <td className="num gainc">{Number.isFinite(r.improvement_pct)?"−"+r.improvement_pct.toFixed(2)+" %":"—"}</td>
+            <td>{r.driver_id?"Asignada":"Sin conductor"}</td></tr>)}</tbody></table></div>
+        :<p className="empty">{savedRoutes.length?"No hay rutas con este filtro.":"No se han consultado rutas. Pulsa Actualizar rutas."}</p>}
+        <p className="fineprint">PLANNED (planificadas), ACTIVE (en recorrido) y COMPLETED (finalizadas). {coverage.routesTruncated?"Consulta parcial.":""}</p>
+      </section>}
+
+      {view==="routes"&&savedRoute&&routeMap&&<div className="grid2">
+        <div className="col">
+          <div className="actions"><button className="btn ghost" onClick={()=>{setSavedRoute(null);setGpsPosition(null);setGpsNotice("");}}>Volver a la lista</button>
+            <button className="btn sm" disabled={busy} onClick={()=>run(()=>showSavedRoute(savedRoute.id))}>Actualizar estado</button></div>
+          <MapPanel {...routeMap} gps={gpsPosition&&gpsPosition.route_id===savedRoute.id?gpsPosition:null}
+            legend={<LegendLines solid={routeMap.optSolid}/>}
+            caption={savedRoute.geometry_origin==="openrouteservice"?"Ruta guardada · recorrido vial estimado":"Ruta guardada · conectores esquemáticos, NO recorrido vial"}/>
+          <div className="compare">
+            <div className="metric"><span className="lbl"><i className="swatch base"/>Orden de registro</span><span className="val">{hm(savedRoute.baseline_seconds)}</span><span className="sub">{km(savedRoute.baseline_meters)} · {savedRoute.baseline_seconds} s exactos</span></div>
+            <div className="metric hl"><span className="lbl"><i className="swatch"/>Ruta guardada</span><span className="val">{hm(savedRoute.optimized_seconds)}</span><span className="sub">{km(savedRoute.optimized_meters)} · {savedRoute.optimized_seconds} s exactos</span></div>
+          </div>
+          <div className="gain"><strong>−{savedRoute.improvement_pct.toFixed(2)} %</strong><span>Mejora estimada de tiempo · segundos exactos · openrouteservice. Origen: {savedRoute.data_origin}.</span></div>
+          {savedRoute.detail_warnings?.length>0&&<div className="alert warn"><div>{savedRoute.detail_warnings.join(". ")}</div></div>}
+          {savedRoute.started_at&&<p className="fineprint">Inicio registrado: {new Date(savedRoute.started_at).toLocaleString("es-PE")} · versión {savedRoute.version}. Las métricas siguen siendo estimaciones, no tiempos observados.</p>}
+          <p className="fineprint">ID completo: <span className="mono">{savedRoute.id}</span>{savedRoute.distribution_center_id?<> · sede <span className="mono">{short(savedRoute.distribution_center_id)}</span></>:null}</p>
+        </div>
+        <div className="col sticky">
+          {savedRoute.status==="ACTIVE"&&<section className="card">
+            <div className="card-head"><h2>Última posición GPS</h2>{gpsPosition&&<span className={"pill "+(gpsPosition.status==="STALE"?"st-IN_TRANSIT":"st-DELIVERED")}>{gpsPosition.status==="STALE"?"Caducada":"Vigente"}</span>}</div>
+            <button type="button" className="btn" disabled={busy} onClick={loadGps}>Consultar GPS del repartidor</button>
+            {gpsNotice&&<p className="small" role="status">{gpsNotice}</p>}
+            {gpsPosition&&<p className="small"><span className="mono">{gpsPosition.latitude.toFixed(5)}, {gpsPosition.longitude.toFixed(5)}</span> · ±{Math.round(gpsPosition.accuracy_m)} m · capturada {new Date(gpsPosition.captured_at).toLocaleString("es-PE")}</p>}
+            <p className="fineprint">Consulta puntual de la última posición enviada; no es seguimiento continuo.</p>
+          </section>}
+          <section className="card">
+            <div className="card-head"><h2>Paradas (orden guardado)</h2><span className="small">{savedRoute.stops?.length||0} paradas</span></div>
+            <ol className="stoplist stops-scroll">
+              <li className="stop depot"><span className="seq">D</span><div><div className="addr">{savedRoute.distribution_center_name||"Centro de distribución"}</div><div className="meta">Salida</div></div></li>
+              {(savedRoute.stops?.length?savedRoute.stops:[]).map(s=>{const st=orderById[s.id]?.status;return <li key={s.id} className={"stop "+(st||"")}>
+                <span className="seq">{s.sequence}</span><div><div className="addr">{s.address_label}</div><div className="meta"><span className="mono">{short(s.id)}</span></div></div>{st&&<Pill status={st}/>}</li>;})}
+              <li className="stop depot"><span className="seq">D</span><div><div className="addr">{savedRoute.distribution_center_name||"Centro de distribución"}</div><div className="meta">Retorno</div></div></li>
+            </ol>
+            <p className="fineprint">El estado de cada parada viene de la lista de pedidos consultada; pulsa Actualizar en Pedidos para refrescarlo.</p>
+          </section>
+          <section className="card">
+            <div className="card-head"><h2>Conductor</h2><span className={"pill "+(savedRoute.driver_id?"st-ASSIGNED":"st-PENDING")}>{savedRoute.driver_id?"Asignada":"Pendiente"}</span></div>
+            {savedRoute.driver_id?<p className="small">Ruta asignada a <span className="mono">{savedRoute.driver_id}</span>. {savedRoute.status==="ACTIVE"?"El conductor inició el recorrido; seguimiento en modo consulta.":savedRoute.status==="COMPLETED"?"Recorrido finalizado.":"Continúa en estado PLANNED hasta que el conductor lo inicie."}</p>:<>
+              <p className="small">Selecciona un conductor activo y disponible. La asignación se valida de forma transaccional.</p>
+              <button className="btn" disabled={busy} onClick={loadDrivers}>Consultar conductores disponibles</button>
+              <div className="field"><label htmlFor="driver">Conductor</label>
+                <select id="driver" value={selectedDriver} disabled={busy||!drivers.length} onChange={e=>{setSelectedDriver(e.target.value);pendingAssignmentKey.current=null;}}>
+                  <option value="">Selecciona un conductor</option>
+                  {drivers.map(d=><option key={d.uid} value={d.uid}>{d.display_name} · {d.uid.slice(0,8)}</option>)}
+                </select></div>
+              <button className="btn primary" disabled={busy||!selectedDriver} onClick={assignDriver}>Confirmar asignación</button>
+              {!drivers.length&&<p className="fineprint">No hay candidatos cargados. Consulta conductores disponibles; puede no haber perfiles DRIVER creados todavía.</p>}
+            </>}
+          </section>
+        </div>
+      </div>}
+
+      {view==="centers"&&<div className="grid2">
+        <section className="card">
+          <div className="card-head"><h2>Catálogo de sedes</h2><button type="button" className="btn sm" disabled={busy} onClick={refreshCenters}>Actualizar</button></div>
+          <div className="searchbar">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2"/><path d="m20 20-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+            <input type="search" aria-label="Buscar sedes registradas" value={centerMasterQuery} onChange={e=>setCenterMasterQuery(e.target.value)} placeholder="Código, nombre o dirección"/>
+          </div>
+          {(centerMasterNotice||centerListPartial)&&<p className="small" role="status">{centerMasterNotice}{centerListPartial?" · Vista parcial por paginación":""}</p>}
+          <div className="center-list">
+            {centers.filter(c=>[c.name,c.code,c.address_label].some(v=>String(v).toLocaleLowerCase("es-PE").includes(centerMasterQuery.trim().toLocaleLowerCase("es-PE")))).map(c=>
+              <div className={"center-item"+(currentCenterId===c.id?" current":"")+(c.active?"":" inactive")} key={c.id}>
+                <div><strong>{c.name}</strong> <span className={"pill "+(c.active?"st-DELIVERED":"st-CANCELLED")}>{c.active?"Activa":"Inactiva"}</span><br/>
+                  <small><span className="mono">{c.code}</span> · {c.address_label}</small></div>
+                <div className="actions">
+                  <button type="button" className="btn sm primary" disabled={busy||!c.active} onClick={()=>chooseSavedCenter(c)}>{currentCenterId===c.id?"Sede elegida":"Elegir"}</button>
+                  <button type="button" className="btn sm" disabled={busy||!c.active} onClick={()=>beginCenterEdit(c)}>Editar</button>
+                  <button type="button" className="btn sm danger" disabled={busy||!c.active} onClick={()=>deactivateCenter(c)}>Desactivar</button>
                 </div>
               </div>)}
-              {!centers.length&&<p className="empty">No hay sedes consultadas. Usa Actualizar o registra una nueva.</p>}
-            </div>
-            <button type="button" className="outline" disabled={busy} onClick={resetCenterEditor}>+ Nueva sede</button>
+            {!centers.length&&<p className="empty">No hay sedes consultadas. Usa Actualizar o registra una nueva.</p>}
           </div>
-          <div className="distribution-form">
-            <div className="panelhead"><h3>{editingCenter?"Editar sede":"Registrar sede"}</h3><span className="count">{currentCenterId?"SEDE ELEGIDA":"CATÁLOGO"}</span></div>
-            <label>Código de sede<input type="text" aria-label="Código de sede" maxLength={24} value={centerCode} disabled={Boolean(editingCenter)||busy} onChange={e=>setCenterCode(e.target.value.toUpperCase())} placeholder="Ej. CD-LIMA-01"/></label>
-            <label>Nombre del centro<input type="text" aria-label="Nombre del centro de distribución" maxLength={80} value={centerName} onChange={e=>setCenterName(e.target.value)} placeholder="Centro de distribución"/></label>
-            <label htmlFor="distribution-search">Buscar dirección del centro</label>
+          <button type="button" className="btn" disabled={busy} onClick={resetCenterEditor}>Nueva sede</button>
+        </section>
+        <section className="card sticky">
+          <div className="card-head"><h2>{editingCenter?"Editar sede":"Registrar sede"}</h2>{currentCenterId&&<span className="pill st-ASSIGNED">Sede elegida</span>}</div>
+          <div className="row2">
+            <div className="field"><label htmlFor="center-code">Código de sede</label><input id="center-code" type="text" maxLength={24} value={centerCode} disabled={Boolean(editingCenter)||busy} onChange={e=>setCenterCode(e.target.value.toUpperCase())} placeholder="Ej. CD-LIMA-01"/></div>
+            <div className="field"><label htmlFor="center-name">Nombre</label><input id="center-name" type="text" maxLength={80} value={centerName} onChange={e=>setCenterName(e.target.value)} placeholder="Centro de distribución"/></div>
+          </div>
+          <div className="field"><label htmlFor="distribution-search">Dirección del centro</label>
             <input id="distribution-search" type="search" autoComplete="off" minLength={3} maxLength={120}
               value={centerQuery} onChange={e=>{setCenterQuery(e.target.value);setCenterChoice(null);setCurrentCenterId(null);setCenterConfirmed(false);setCenterSuggestions([]);setCenterSearchState("");setPreview(null);setSavedRoute(null);pendingSaveKey.current=null;}}
-              placeholder="Ej. Av. Universitaria, Lima" role="combobox" aria-autocomplete="list" aria-expanded={centerSuggestions.length>0} aria-controls="distribution-suggestions"/>
-            {centerSearching&&<span className="lookup-status">Buscando…</span>}
-            {centerSuggestions.length>0&&<div className="suggestions" id="distribution-suggestions" role="listbox" aria-label="Ubicaciones sugeridas del centro">
-              {centerSuggestions.map(c=><button type="button" role="option" aria-selected="false" key={c.id} className="suggestion" onClick={()=>selectCenter(c)}>
-                <span>📍 {c.label}</span><small>{c.precision==="precise"?"Ubicación precisa":"Ubicación aproximada · requiere confirmación"}</small></button>)}
-            </div>}
-            {!centerChoice&&centerSearchState&&!centerSearching&&<p className="lookup-status" role="status">{centerSearchState}</p>}
-            {centerChoice&&<div className={centerChoice.precision==="approximate"?"location-warning":"location-ok"} role="status">
-              <strong>{centerChoice.precision==="legacy"?"Ubicación inicial no verificada":centerChoice.precision==="precise"?"Centro geolocalizado":"Ubicación aproximada"}</strong>
-              <span>{centerChoice.label}</span>
-              <span>{Number(depot.latitude).toFixed(5)}, {Number(depot.longitude).toFixed(5)}</span>
-              {centerChoice.precision==="approximate"&&<label className="location-confirm"><input type="checkbox" checked={centerConfirmed} onChange={e=>setCenterConfirmed(e.target.checked)}/>Confirmo este punto como origen de ruta</label>}
-            </div>}
-            <div className="center-editor-actions">
-              <button type="button" disabled={!user||busy||Boolean(currentCenterId&&!editingCenter)||!distributionCenterReady(centerChoice,centerConfirmed,centerName,inside)||!centerCode.trim()} onClick={persistCenter}>{editingCenter?"Guardar cambios":"Guardar nueva sede"}</button>
-              {editingCenter&&<button type="button" className="outline" disabled={busy} onClick={resetCenterEditor}>Cancelar edición</button>}
-              {currentCenterId&&!editingCenter&&<span className="lookup-status">Sede guardada y elegida. Usa Editar para modificarla.</span>}
-            </div>
-            <p className="fineprint">Las sedes se guardan en Firestore. Sólo las activas se pueden elegir para planificar; las rutas históricas conservan las coordenadas originales.</p>
-          </div>
-          <div className="panelhead"><h3>Optimizar paradas</h3><span className="count">Máx. 10 paradas</span></div>
-          <button className="accent" disabled={!user||busy||selected.length<1||selected.length>10||!currentCenterId||!distributionCenterReady(centerChoice,centerConfirmed,centerName,inside)} onClick={optimize}>{busy?"Procesando…":"Optimizar con OR-Tools"}</button>
-          {preview&&<button disabled={!user||busy||!currentCenterId||!distributionCenterReady(centerChoice,centerConfirmed,centerName,inside)} onClick={saveOptimized}>Guardar ruta optimizada</button>}
-          <p className="fineprint">Al guardar, el servidor vuelve a calcular y valida los pedidos; las métricas guardadas pueden diferir de la previsualización.</p>
-          <p className="fineprint">Matrices obtenidas desde openrouteservice en el backend; requieren una clave configurada de forma segura en GCP.</p>
-        </section>
-        <section className="panel">
-          <div className="panelhead"><h2>04 · Rutas guardadas</h2><button className="outline" disabled={!user||busy} onClick={refreshSaved}>Actualizar rutas</button></div>
-          <p>Rutas optimizadas guardadas en Firestore: PLANNED (planificadas), ACTIVE (en recorrido) y COMPLETED (finalizadas).</p>
-          <div className="filter-grid"><label>Estado de ruta<select aria-label="Filtrar rutas por estado" value={routeListState} onChange={e=>setRouteListState(e.target.value)}>
-            {ROUTE_STATES.map(st=><option key={st} value={st}>{stateLabel[st]}</option>)}
-          </select></label></div><p className="filter-result">{visibleRoutes.length} de {savedRoutes.length} rutas visibles{coverage.routesTruncated?" · Consulta parcial":""}</p>
-          {visibleRoutes.length? <div className="orders">{visibleRoutes.map(r=>
-            <button className="outline" style={{textAlign:"left",width:"100%",marginBottom:8}} key={r.id}
-              onClick={()=>run(()=>showSavedRoute(r.id))}>
-              {r.id.slice(0,8)} · {r.order_ids.length} entregas · {mins(r.optimized_seconds)} · {km(r.optimized_meters)} · {r.status} · {r.driver_id?"Asignada":"Sin conductor"}
-            </button>
-          )}</div> : <p className="empty">{savedRoutes.length?"No hay rutas con este filtro.":"No se han consultado rutas. Pulsa Actualizar rutas."}</p>}
-        </section>
-      </aside>
-      <article>
-        <section className="panel mapSection"><div className="panelhead"><div><h2>Mapa de operaciones</h2><p>OpenStreetMap · puntos seleccionados · recorridos</p></div><span className="count">Lima, Perú</span></div><MapPanel orders={orders} depot={depot} centerLabel={centerName.trim()||"Centro de distribución"} preview={preview} savedRoute={savedRoute} gps={gpsPosition} chosen={form.latitude===null?null:{...form,label:form.address_label}}/></section>
-        <section className="panel results"><div className="panelhead"><h2>03 · Comparación</h2><span className="count">{preview?"ESTIMADO":"PENDIENTE DE CÁLCULO"}</span></div>
-          {preview?<><div className="metrics">
-            <div className="metric"><small>Orden original</small><strong>{mins(preview.baseline_seconds)}</strong><span>{km(preview.baseline_meters)} · {preview.baseline_seconds} s exactos</span></div>
-            <div className="metric chosen"><small>OR-Tools</small><strong>{mins(preview.optimized_seconds)}</strong><span>{km(preview.optimized_meters)} · {preview.optimized_seconds} s exactos</span></div>
-            <div className="metric"><small>Mejora estimada de tiempo</small><strong>{preview.improvement_pct.toFixed(2)}%</strong><span>Calculada con segundos exactos</span></div>
-          </div><div className="sequence"><b>Secuencia calculada:</b> Centro de distribución → {preview.ordered_order_ids.map(id=>orders.find(o=>o.id===id)?.address_label||id).join(" → ")} → Centro de distribución</div><p className="fineprint">Fuente: {preview.matrix_provider} · Huella matriz: {preview.matrix_fingerprint.slice(0,12)}… · {preview.warnings.join(". ")}. Los minutos visibles se redondean; el porcentaje se calcula sobre los segundos exactos anteriores. No hay ahorro real observado.</p></>:<div className="empty">Selecciona pedidos y solicita una optimización para comparar recorridos. No se genera ninguna cifra sin datos de la matriz vial.</div>}
-        </section>
-        {savedRoute&&<section className="panel results">
-          <div className="panelhead"><h2>05 · Ruta persistida</h2><div><span className="count">{savedRoute.status}</span> <button className="outline" disabled={!user||busy} onClick={()=>run(()=>showSavedRoute(savedRoute.id))}>Actualizar estado</button></div></div>
-          <p><strong>ID:</strong> {savedRoute.id}</p>
-          {savedRoute.status==="ACTIVE"&&<div className="gps-operator">
-            <button type="button" className="outline" disabled={!user||busy} onClick={loadGps}>📍 Consultar GPS del repartidor</button>
-            {gpsNotice&&<p role="status">{gpsNotice}</p>}
-            {gpsPosition&&<p><strong>{gpsPosition.status}</strong> · {gpsPosition.latitude.toFixed(5)}, {gpsPosition.longitude.toFixed(5)} ·
-              ±{Math.round(gpsPosition.accuracy_m)} m · Capturada {new Date(gpsPosition.captured_at).toLocaleString("es-PE")}</p>}
+              placeholder="Ej. Av. Universitaria, Lima" role="combobox" aria-autocomplete="list" aria-expanded={centerSuggestions.length>0} aria-controls="distribution-suggestions"/></div>
+          {centerSearching&&<span className="small">Buscando…</span>}
+          {centerSuggestions.length>0&&<div className="suggestions" id="distribution-suggestions" role="listbox" aria-label="Ubicaciones sugeridas del centro">
+            {centerSuggestions.map(c=><button type="button" role="option" aria-selected="false" key={c.id} className="suggestion" onClick={()=>selectCenter(c)}>
+              <span>{c.label}</span><small>{c.precision==="precise"?"Ubicación precisa":"Ubicación aproximada · requiere confirmación"}</small></button>)}
           </div>}
-          {savedRoute.distribution_center_id&&<p><strong>Centro de distribución:</strong> {savedRoute.distribution_center_name||savedRoute.distribution_center_id} · {savedRoute.distribution_center_id.slice(0,8)}</p>}
-          <div className="metrics">
-            <div className="metric"><small>Orden original</small><strong>{mins(savedRoute.baseline_seconds)}</strong><span>{km(savedRoute.baseline_meters)} · {savedRoute.baseline_seconds} s exactos</span></div>
-            <div className="metric chosen"><small>Ruta guardada</small><strong>{mins(savedRoute.optimized_seconds)}</strong><span>{km(savedRoute.optimized_meters)} · {savedRoute.optimized_seconds} s exactos</span></div>
-            <div className="metric"><small>Mejora estimada de tiempo</small><strong>{savedRoute.improvement_pct.toFixed(2)}%</strong><span>Segundos exactos · openrouteservice</span></div>
+          {!centerChoice&&centerSearchState&&!centerSearching&&<p className="small" role="status">{centerSearchState}</p>}
+          {centerChoice&&<div className={"location "+(centerChoice.precision==="approximate"?"warn":"ok")} role="status">
+            <strong>{centerChoice.precision==="legacy"?"Ubicación inicial no verificada":centerChoice.precision==="precise"?"Centro geolocalizado":"Ubicación aproximada"}</strong>
+            <span>{centerChoice.label}</span>
+            <span className="mono">{Number(depot.latitude).toFixed(5)}, {Number(depot.longitude).toFixed(5)}</span>
+            {centerChoice.precision==="approximate"&&<label className="check"><input type="checkbox" checked={centerConfirmed} onChange={e=>setCenterConfirmed(e.target.checked)}/>Confirmo este punto como origen de ruta</label>}
+          </div>}
+          {centerChoice&&<MapPanel compact depot={{lat:Number(depot.latitude),lng:Number(depot.longitude),label:centerName||"Centro de distribución"}}/>}
+          <div className="actions">
+            <button type="button" className="btn primary" disabled={busy||Boolean(currentCenterId&&!editingCenter)||!distributionCenterReady(centerChoice,centerConfirmed,centerName,inside)||!centerCode.trim()} onClick={persistCenter}>{editingCenter?"Guardar cambios":"Guardar nueva sede"}</button>
+            {editingCenter&&<button type="button" className="btn" disabled={busy} onClick={resetCenterEditor}>Cancelar edición</button>}
           </div>
-          <div className="sequence"><b>Secuencia persistida:</b> Centro de distribución → {(savedRoute.stops?.length?savedRoute.stops.map(s=>s.sequence+". "+s.address_label):savedRoute.ordered_order_ids).join(" → ")} → Depósito</div>
-          <p className="fineprint">Mapa: {savedRoute.geometry_origin==="openrouteservice"?"trazado vial estimado de openrouteservice":"conectores esquemáticos entre paradas; no representan la vialidad"}.</p>
-          {savedRoute.detail_warnings?.length>0&&<p className="fineprint">{savedRoute.detail_warnings.join(". ")}</p>}
-          <p className="fineprint">Origen: {savedRoute.data_origin}. Minutos redondeados para lectura; porcentaje sobre segundos exactos. {savedRoute.driver_id?"Conductor asignado: "+savedRoute.driver_id+" · "+(savedRoute.status==="ACTIVE"?"recorrido iniciado.":savedRoute.status==="COMPLETED"?"recorrido finalizado.":"pendiente de activación."):"Esta ruta aún no está asignada a un conductor."}</p>
-          {savedRoute.started_at&&<p className="fineprint">Inicio registrado: {new Date(savedRoute.started_at).toLocaleString("es-PE")} · versión {savedRoute.version}. Las métricas mostradas siguen siendo estimaciones, no tiempos observados.</p>}
-        </section>}
-        {savedRoute&&<section className="panel results">
-          <div className="panelhead"><h2>06 · Asignar conductor</h2><span className="count">{savedRoute.driver_id?"ASIGNADA":"PENDIENTE"}</span></div>
-          {savedRoute.driver_id?<p>Ruta asignada a un conductor. {savedRoute.status==="ACTIVE"?"El conductor inició el recorrido; seguimiento en modo consulta.":savedRoute.status==="COMPLETED"?"Recorrido finalizado.":"Continúa en estado PLANNED hasta que el conductor lo inicie."}</p>:<>
-            <p>Selecciona un conductor activo y disponible. La asignación será validada de forma transaccional.</p>
-            <button className="outline" disabled={!user||busy} onClick={loadDrivers}>Consultar conductores disponibles</button>
-            <label className="driverPicker">Conductor
-              <select value={selectedDriver} disabled={busy||!drivers.length} onChange={e=>{
-                setSelectedDriver(e.target.value);pendingAssignmentKey.current=null;
-              }}>
-                <option value="">Selecciona un conductor</option>
-                {drivers.map(d=><option key={d.uid} value={d.uid}>{d.display_name} · {d.uid.slice(0,8)}</option>)}
-              </select>
-            </label>
-            <button className="accent" disabled={!user||busy||!selectedDriver} onClick={assignDriver}>Confirmar asignación</button>
-            {!drivers.length&&<p className="fineprint">No hay candidatos cargados. Consulta conductores disponibles; puede no haber perfiles DRIVER creados todavía.</p>}
-          </>}
-        </section>}
-      </article>
-    </main><footer>SmartRoute AI · MVP académico · La previsualización no reserva pedidos; al guardar se crea una ruta PLANNED; la asignación posterior no inicia el recorrido.</footer>
+          {currentCenterId&&!editingCenter&&<p className="small">Sede guardada y elegida. Usa Editar para modificarla.</p>}
+          <p className="fineprint">Las sedes se guardan en Firestore. Solo las activas se pueden elegir para planificar; las rutas históricas conservan las coordenadas originales.</p>
+        </section>
+      </div>}
+
+      <footer className="fineprint">SmartRoute AI · MVP académico · La previsualización no reserva pedidos; al guardar se crea una ruta PLANNED; la asignación posterior no inicia el recorrido.</footer>
+    </main>
   </div>;
 }
 createRoot(document.getElementById("root")).render(<App/>);

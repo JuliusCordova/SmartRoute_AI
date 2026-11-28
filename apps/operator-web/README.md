@@ -1,3 +1,15 @@
+## Interfaz alineada al prototipo (28/11/2026)
+
+Rediseño solo de frontend: no cambia la API, el gateway ni las reglas de validación. Toma el sistema visual del prototipo (`docs/prototype/index.html`, rama `docs/android-ux-security-prototype-20261107`): Barlow Condensed para rótulos, Atkinson Hyperlegible para el cuerpo e IBM Plex Mono para los códigos, servidas desde el propio paquete (`@fontsource`), sin CDN. Tiene tema claro y oscuro.
+
+- Consola con barra lateral: Indicadores, Pedidos, Planificar ruta, Rutas guardadas y Sedes.
+- Indicadores: cifras animadas, medidor de mejora estimada frente a la meta de −20 % (OE1), barras por estado que llevan a Pedidos ya filtrado, filtro de rutas segmentado y barras de orden de registro vs. optimizada por ruta.
+- Pedidos: filtros segmentados con conteo por estado, buscador y columnas de ruta y hora de registro (`route_id`, `created_at`, que la API ya entregaba).
+- Planificar ruta: pasos Sede → Paradas → Optimizar → Guardar, mapa con paradas numeradas y depósito «D», trazado optimizado animado sobre el orden de registro punteado, y comparación en tarjetas.
+- Ruta guardada: pasos de estado, mapa con ambas secuencias, estado de cada parada (cruzando con la lista de pedidos), última posición GPS y asignación de conductor.
+- Las ventanas de horario, la hora estimada, el semáforo, la línea de tiempo y el asistente de IA del prototipo **no se muestran** porque no existen en la API.
+- Las ventanas emergentes del mapa usan nodos de texto; ya no insertan direcciones como HTML.
+
 ## US-017 — CRUD de sedes persistente (22/11/2026)
 
 Se incorpora el maestro **Centros de distribución**: altas, consulta por listado, búsqueda por código/nombre/dirección, edición con versión y desactivación lógica. Los centros se guardan en Firestore `smartroute`, no solo en la sesión. La UI utiliza autocompletado de direcciones Geoapify mediante la API, y requiere confirmar puntos aproximados.
