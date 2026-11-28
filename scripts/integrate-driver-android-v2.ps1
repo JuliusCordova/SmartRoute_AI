@@ -2,7 +2,8 @@
 # Solo Android. No modifica API, Gateway, Firestore, la APK actual ni Cloud Run.
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
-$repo = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$repo = (git rev-parse --show-toplevel).Trim()
+if (-not (Test-Path (Join-Path $repo "apps/driver-android"))) { throw "Ejecuta desde la carpeta raiz de SmartRoute_AI." }
 Set-Location $repo
 $branch = "feat/driver-android-v2-redesign-20261128"
 $archiveName = "SmartRoute_driver-android_prototipo_20261128.zip"
