@@ -4,7 +4,28 @@
 
 SmartRoute AI es un MVP académico de siete semanas para gestionar pedidos, seguir entregas desde Android y comparar rutas base con rutas optimizadas. **Hipótesis de negocio:** reducir el tiempo promedio de entrega en al menos 20 %, sujeto a validación mediante piloto comparable.
 
-## Estado vigente — 22 de noviembre de 2026 (QA E2E)
+## Estado vigente — cierre técnico de Fase 1 en staging (28 de noviembre de 2026)
+
+**SmartRoute AI tiene el flujo principal del MVP validado en staging con datos sintéticos.** El cierre incluye operador web rediseñado, API y Gateway autenticados, Firestore `smartroute`, optimización OR-Tools, asignación y ejecución de entregas desde **Android Kotlin/Jetpack Compose V2**. **No constituye una certificación de producción** ni evidencia de haber alcanzado la hipótesis de ahorro del 20 % en entregas reales.
+
+| Componente | Estado verificado |
+| --- | --- |
+| Operador web | Rediseño fusionado por [PR #88](https://github.com/JuliusCordova/SmartRoute_AI/pull/88) y desplegado en Cloud Run staging, revisión `smartroute-web-staging-00019-ter` con **100 % de tráfico** y `/health` HTTP 200 |
+| Pedidos y planificación | Altas sintéticas, sedes, mapa, optimización OR-Tools, guardado y asignación de rutas validados manualmente |
+| Android V2 | [PR #89](https://github.com/JuliusCordova/SmartRoute_AI/pull/89) fusionado a `main`; 9 checks CI exitosos; E2E en emulador con Google/Firebase, consulta de ruta, inicio, 2/2 entregas y finalización en estado COMPLETADA |
+| APK Android V2 | [Release RC1](https://github.com/JuliusCordova/SmartRoute_AI/releases/tag/SmartRoute-Android-v2.0.0-rc1), APK debug **33 338 456 bytes**, SHA-256 `fa40cf8a16828466f1d93ac646b8f638c43046c3853996ccc9c63ef3e7b78d2b`; la V1 continúa disponible |
+| Integración con servicios | Gateway staging `00027-bug` con CORS validado (HTTP 204) y API staging `00018-vcb`; el rediseño no introdujo cambios nuevos de código backend |
+| Evidencia académica | [Informe MVP](docs/final/INFORME_ENTREGA_FASE1_MVP_2026-11-25.md) y [acta pendiente de firmas](docs/final/ACTA_CIERRE_FASE1_GRUPO2_PENDIENTE_FIRMAS_2026-11-25.md) |
+
+**Evidencia de cierre:** [despliegue web](docs/evidence/CIERRE_REDISENO_WEB_STAGING_2026-11-28.md) · [cierre integral staging](docs/evidence/CIERRE_INTEGRAL_OPERACION_STAGING_2026-11-28.md) · [Android V2 E2E](docs/evidence/ANDROID_V2_E2E_EMULADOR_2026-11-28.md) · [Android V2 Release](docs/evidence/ANDROID_V2_RELEASE_RC1_2026-11-28.md) · [acta de cierre técnico consolidada](docs/final/CIERRE_TECNICO_FASE1_STAGING_2026-11-28.md).
+
+**Fase 2 (no implementada):** [Driver Intelligence — perfilado de competencias y recomendaciones ML](docs/roadmap/FASE_2_MEJORA_DRIVER_INTELLIGENCE.md), además de asuntos productivos pendientes de seguridad, procedencia GPS y ETA. Las estimaciones de duración/distancia y los resultados E2E sintéticos **no** prueban reducción real de tiempos.
+
+> **Archivo histórico:** las secciones posteriores documentan la evolución del proyecto y pueden contener estados y tecnologías hoy superados (por ejemplo Flutter, Google Maps, scaffolding incompleto o pruebas anteriores). Para el estado actual, utilizar esta sección y sus evidencias enlazadas.
+
+---
+
+## Hito histórico — 22 de noviembre de 2026 (QA E2E)
 
 **MVP operativo validado en un entorno QA aislado; no es una liberación a producción ni acredita la meta de ahorro del 20 %.** El flujo **Operador web → pedidos sintéticos → OR-Tools + matriz openrouteservice estimada → ruta persistida → asignación DRIVER QA → Android Kotlin/Jetpack Compose → inicio → 5 entregas + 1 incidencia → cierre** se probó con una misma ruta: `aec305db-6e2f-5923-8b9f-87fcd9b37755`. Estado final visible tanto en Android como en el panel del operador: **COMPLETED**, 6/6 paradas resueltas, 5 DELIVERED y 1 FAILED; versión 10 en panel web. La distancia de 16,8 km y duración de 31 min son **estimaciones**, no telemetría real.
 
