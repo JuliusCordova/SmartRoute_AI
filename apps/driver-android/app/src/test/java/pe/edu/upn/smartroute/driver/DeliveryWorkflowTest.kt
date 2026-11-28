@@ -1,4 +1,4 @@
-package pe.edu.upn.smartroute.driver
+﻿package pe.edu.upn.smartroute.driver
 
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
@@ -49,11 +49,11 @@ class DeliveryWorkflowTest {
     }
 
     @Test
-    fun qa_guard_rejects_synthetic_driver_before_any_post() = runTest {
+    fun disabled_mutations_guard_rejects_write_before_any_post() = runTest {
         val transport = FakeTransport(
             HttpResponse(200, JSONObject(DRIVER_ROUTE_JSON).put("version", 2).toString()),
         )
-        val repo = ApiRouteRepository("https://gateway.example", FakeAuth(), transport)
+        val repo = ApiRouteRepository("https://gateway.example", FakeAuth(), transport, qaWriteAllowed = { _, _ -> false })
         repo.getAssignedRoutes("ignored")
         try {
             repo.startRoute(routeId, 2, key)
@@ -158,3 +158,4 @@ class DeliveryWorkflowTest {
         } catch (_: RouteError.InvalidResponse) { }
     }
 }
+
