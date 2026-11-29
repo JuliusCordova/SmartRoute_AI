@@ -108,3 +108,16 @@ export function filterByCreatedAt(items,from="",to="") {
     return t !== null && (!from || t>=from) && (!to || t<=to);
   });
 }
+
+/** Rolling calendar-day presets in Peru, inclusive of today and ending now.
+ * "Últimos 7 días" = today + six preceding calendar days (midnight Lima).
+ * Dates are recalculated on selection; no server contract is changed.
+ */
+export function recentDaysPeriod(days, now=new Date()) {
+  if(![7,15,30,90].includes(days)) throw new RangeError("Período rápido no admitido.");
+  if(!(now instanceof Date) || !Number.isFinite(now.getTime())) throw new TypeError("Fecha actual inválida.");
+  const to=limaWallTime(now.toISOString());
+  const firstDay=new Date(now.getTime()-(days-1)*86400000);
+  const from=limaWallTime(firstDay.toISOString()).slice(0,10)+"T00:00";
+  return {from,to};
+}
