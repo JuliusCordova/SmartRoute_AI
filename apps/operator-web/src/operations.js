@@ -76,3 +76,35 @@ export async function fetchPaged(fetchPage,{limit=50,maxPages=10}={}) {
   }
   return {items,truncated};
 }
+
+/**
+ * UI-only period filter. Input values are minute-precision wall times in Lima
+ * (America/Lima, UTC-05:00). Only creation timestamps are available in the
+ * current orders and optimized-routes API; no delivery/scheduled time is inferred.
+ * Invalid/missing timestamps never become "today".
+ */
+export function limaWallTime(iso) {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return null;
+  const fields = new Intl.DateTimeFormat("en-CA",{
+    timeZone:"America/Lima",year:"numeric",month:"2-digit",day:"2-digit",
+    hour:"2-digit",minute:"2-digit",hourCycle:"h23",
+  }).formatToParts(new Date(iso));
+  const get=t=>fields.find(x=>x.type===t)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+export function validatePeriod(from="",to="") {
+  const valid=x=>!x || (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x) &&
+    Number.isFinite(Date.parse(x+"-05:00")) &&
+    new Date(x+"-05:00").toISOString().slice(0,16) !== ""); 
+  if(!valid(from)||!valid(to)) return "Fecha u hora inválida.";
+  if(from && to && from>to) return "La fecha inicial debe ser anterior o igual a la final.";
+  return null;
+}
+export function filterByCreatedAt(items,from="",to="") {
+  if(!from && !to) return items;
+  if(validatePeriod(from,to)) return [];
+  return items.filter(item=>{
+    const t=limaWallTime(item.created_at);
+    return t !== null && (!from || t>=from) && (!to || t<=to);
+  });
+}
