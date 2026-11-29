@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt} from "../src/operations.js";
+import {filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt,recentDaysPeriod} from "../src/operations.js";
 
 const orders=[
   {id:"a",address_label:"Av. Arequipa",status:"PENDING"},
@@ -117,4 +117,19 @@ test("filtro de registro es inmutable, independiente de estados y no inventa fec
   assert.equal(validatePeriod("2026-11-28T11:00","2026-11-28T10:00") !== null,true);
   assert.equal(validatePeriod("2026-11-28T10:00","2026-11-28T11:00"),null);
   assert.deepEqual(filterByCreatedAt(rows,"2026-11-28T11:00","2026-11-28T10:00"),[]);
+});
+
+test("períodos rápidos 7/15/30/90 rellenan hora Lima y límites calendario",()=>{
+  const now=new Date("2026-11-29T01:05:00Z"); // 28 nov 20:05 en Lima
+  assert.deepEqual(recentDaysPeriod(7,now),{from:"2026-11-22T00:00",to:"2026-11-28T20:05"});
+  assert.deepEqual(recentDaysPeriod(15,now),{from:"2026-11-14T00:00",to:"2026-11-28T20:05"});
+  assert.deepEqual(recentDaysPeriod(30,now),{from:"2026-10-30T00:00",to:"2026-11-28T20:05"});
+  assert.deepEqual(recentDaysPeriod(90,now),{from:"2026-08-31T00:00",to:"2026-11-28T20:05"});
+  assert.throws(()=>recentDaysPeriod(6,now),RangeError);
+  const sample=[
+    {id:"inside",created_at:"2026-11-22T05:00:00Z"},
+    {id:"before",created_at:"2026-11-22T04:59:59Z"},
+  ];
+  const {from,to}=recentDaysPeriod(7,now);
+  assert.deepEqual(filterByCreatedAt(sample,from,to).map(x=>x.id),["inside"]);
 });
