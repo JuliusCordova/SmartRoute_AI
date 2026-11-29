@@ -31,7 +31,7 @@ La interfaz informó **«Período aplicado: 19 pedidos y 3 rutas de los registro
 ## Gates
 - GitHub Actions del PR #90: **9 comprobaciones SUCCESS**; `deploy-staging` aparece **SKIPPED** conforme a despliegue manual aislado.
 - Web QA conservó **0 % de tráfico**; web principal 100 %.
-- Las capturas validan **7, 15, 30 y 90 días**; **Personalizado** tiene tests unitarios de fechas, pero aún no evidencia visual manual independiente.
+- Las capturas validan **7, 15, 30, 90 días y Personalizado**; todas las modalidades del selector cuentan con evidencia visual manual.
 - Los indicadores del menú lateral muestran totales generales y no cambian con el filtro; documentar como distinción de alcance.
 - La cobertura de listas recuperadas depende de paginación; las advertencias de consulta parcial se mantienen.
 
@@ -49,3 +49,11 @@ El operador compartió captura en QA con **«Últimos 30 días»** seleccionado 
 ## Cuarta comprobación visual — Últimos 90 días
 
 El operador compartió captura de la Web QA con **«Últimos 90 días»** seleccionado y autocompletado del intervalo **31/08/2026 00:00 — 28/11/2026 20:35**, horario de Lima. La interfaz informa **37 pedidos y 6 rutas** en el período, **efectividad 84,2 %** y **mejora estimada −12,7 %**. **PASS visual** para la selección, fechas y actualización del dashboard; los totales corresponden a registros recuperados y no demuestran cobertura histórica externa a la paginación. Captura aportada en conversación, sin afirmar que el binario esté versionado.
+
+## Quinta comprobación visual — Personalizado
+
+El operador compartió una captura de la Web QA con **«Personalizado»** y período **31/08/2026 00:00 — 15/11/2026 20:35** (America/Lima). Se visualizan **6 pedidos, 1 ruta, 0 entregas resueltas**, KPI de efectividad **«—»** (sin denominador, no se inventa porcentaje), y **mejora estimada −19,5 %** (matriz vial no observada). Los valores personalizados difieren del intervalo de ejemplo propuesto y son igualmente válidos para probar el filtro. **PASS visual** de modificación manual y actualización reactiva.
+
+### Conclusión de pruebas visuales
+
+**5/5 modalidades de filtro verificadas en navegador:** 7, 15, 30, 90 días y Personalizado. Se documenta la validación manual de los indicadores sobre datos sintéticos recuperados por Gateway QA. No se declara prueba de cobertura histórica ilimitada, ni ahorro real observado. Se conserva 0 % de tráfico para la Web QA hasta decidir promoción, y no se han modificado contratos API, código de Android ni Firestore.
