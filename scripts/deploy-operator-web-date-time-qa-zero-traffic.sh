@@ -6,9 +6,9 @@ PROJECT="proyectopersonal-480420"
 REGION="us-central1"
 SERVICE="smartroute-web-staging"
 BRANCH="feat/operator-web-date-time-filters-20261128"
-CODE_SHA="9ce51a6c88bc5884292670f76e29812e03ff1cce"
+CODE_SHA="28bc5ae94e97f5f82bf98af982e9c127ae07b34b"
 IMAGE="$REGION-docker.pkg.dev/$PROJECT/smartroute-staging/smartroute-operator-web"
-TAG="filters-v21-1128"
+TAG="filters-v21-presets"
 
 command -v git >/dev/null
 command -v gcloud >/dev/null
@@ -29,7 +29,7 @@ gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" 
 import json,sys
 j=json.load(sys.stdin); t=j["status"].get("traffic",[])
 main=[r for r in t if r.get("percent")==100]
-tag=[r for r in t if r.get("tag")=="filters-v21-1128"]
+tag=[r for r in t if r.get("tag")=="filters-v21-presets"]
 assert len(main)==1 and len(tag)==1
 assert main[0].get("revisionName")=="'"$PREVIOUS"'", "Se modifico el trafico principal"
 assert tag[0].get("percent",0)==0, "Revision QA con trafico inesperado"
