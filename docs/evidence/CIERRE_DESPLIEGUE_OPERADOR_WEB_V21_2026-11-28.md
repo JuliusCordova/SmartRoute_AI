@@ -2,7 +2,7 @@
 
 **Fecha:** 28 de noviembre de 2026 (hora de Lima).  
 **Ambiente:** Cloud Run staging, proyecto `proyectopersonal-480420`, región `us-central1`.  
-**Estado:** **Promoción de tráfico confirmada y validación funcional del navegador PASS**; comprobación de `/health` posterior a la promoción pendiente de salida de terminal.
+**Estado:** **CIERRE COMPLETADO — Promoción de tráfico, validación funcional y smoke `/health` posterior al despliegue PASS**.
 
 ## Control de versión
 - **PR:** [#90 — Filtros de fecha y hora](https://github.com/JuliusCordova/SmartRoute_AI/pull/90), **MERGED**.
@@ -26,8 +26,8 @@
 - Imagen V2.1 y `GATEWAY_URL` principal se habían comprobado con resultado **PASS**; `/health` de la revisión QA devolvió **HTTP 200** antes de promoción.
 
 ## Pendientes delimitados
-- **Smoke postpromoción de la URL principal:** el operador pegó el comando de `curl` y de inspección de tráfico, **pero no compartió salida**. Por tanto, no se marca `/health` postpromoción como PASS todavía. La captura de uso autenticado sí confirma el servicio funcional desde la URL principal.
+- **Smoke postpromoción de la URL principal:** operador ejecutó `curl -sS -o /dev/null -w "Web V2.1 /health: HTTP %{http_code}\\n" https://smartroute-web-staging-mkqutd4koq-uc.a.run.app/health` y obtuvo **`Web V2.1 /health: HTTP 200`**. **PASS**.
 - Cobertura histórica supeditada a los límites de paginación de datos retornados por API; si es parcial, se indica en UI. No atribuir métricas sintéticas a ahorro operativo real.
 - Revisiones de seguridad para producción y validación con entregas reales quedan fuera de este cierre de staging.
 
-**Dictamen:** Incremento Web V2.1 **fusionado, desplegado con 100 % de tráfico en staging y operativamente funcional según la evidencia visual compartida**. Cierre de smoke técnico final de `/health` condicionado a salida de terminal.
+**Dictamen:** Incremento Web V2.1 **CERRADO técnicamente en staging**: fusionado en `main`, revisión `00024-cez` al 100 % del tráfico, login y datos verificados visualmente, filtros 5/5 probados en QA y smoke postpromoción `/health` HTTP 200. No equivale a producción ni a prueba de ahorro observado.
