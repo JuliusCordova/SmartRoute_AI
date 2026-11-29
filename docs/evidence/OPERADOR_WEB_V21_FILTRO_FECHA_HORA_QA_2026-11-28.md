@@ -31,9 +31,13 @@ La interfaz informó **«Período aplicado: 19 pedidos y 3 rutas de los registro
 ## Gates
 - GitHub Actions del PR #90: **9 comprobaciones SUCCESS**; `deploy-staging` aparece **SKIPPED** conforme a despliegue manual aislado.
 - Web QA conservó **0 % de tráfico**; web principal 100 %.
-- El screenshot valida **7 días**; **15/30/90 días y Personalizado** tienen tests unitarios de fechas, pero no evidencia visual manual independiente.
+- Las capturas validan **7 días y 15 días**; **30/90 días y Personalizado** tienen tests unitarios de fechas, pero no evidencia visual manual independiente.
 - Los indicadores del menú lateral muestran totales generales y no cambian con el filtro; documentar como distinción de alcance.
 - La cobertura de listas recuperadas depende de paginación; las advertencias de consulta parcial se mantienen.
 
 ## Dictamen
 **Se acepta funcionalmente el escenario E2E de 7 días en QA.** El incremento puede ser evaluado para merge en `main`; promoción de tráfico productivo/staging principal **se mantiene como acción independiente**, sujeta a regresión de las demás opciones y autorización.
+
+## Segunda comprobación visual — Últimos 15 días
+
+El operador compartió captura de la misma revisión QA en la que selecciona **«Últimos 15 días»** y se observa el rango **14/11/2026 00:00 — 28/11/2026 20:33**, zona Lima. La interfaz muestra **37 pedidos, 6 rutas, efectividad 84,2 % y mejora estimada −12,7 %**, con mensaje «Período aplicado: 37 pedidos y 6 rutas de los registros recuperados». **PASS visual y de recálculo aparente** para el período de 15 días. Estos indicadores coinciden con el total recuperado, no demuestran datos adicionales fuera de la ventana consultada. La imagen fue aportada en la conversación; no se declara incorporada como binario al repositorio.
