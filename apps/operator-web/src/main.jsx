@@ -11,7 +11,7 @@ import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
-import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators,filterByCreatedAt,validatePeriod,limaWallTime} from "./operations.js";
+import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators,filterByCreatedAt,validatePeriod,limaWallTime,recentDaysPeriod} from "./operations.js";
 import {distributionCenterReady,distributionCenterPayload} from "./distributionCenter.js";
 
 const cfg = window.__SMARTROUTE_CONFIG__ || {};
@@ -268,6 +268,7 @@ function App(){
   const [orderState,setOrderState]=useState("ALL"),[orderSearch,setOrderSearch]=useState("");
   const [routeListState,setRouteListState]=useState("ALL");
   const [periodFrom,setPeriodFrom]=useState(""),[periodTo,setPeriodTo]=useState("");
+  const [periodPreset,setPeriodPreset]=useState("ALL");
   const [trackingLink,setTrackingLink]=useState(null);
   const [trackingNotice,setTrackingNotice]=useState("");
   const [coverage,setCoverage]=useState({ordersTruncated:false,routesTruncated:false});
@@ -558,6 +559,13 @@ function App(){
   const pickOrderState=st=>{setOrderState(st);setOrderSearch("");setView("orders");};
 
   const selected=orders.filter(o=>o.checked);
+  const selectPeriodPreset=value=>{
+    setPeriodPreset(value);
+    if(value==="ALL"){setPeriodFrom("");setPeriodTo("");return;}
+    if(value==="CUSTOM")return;
+    const {from,to}=recentDaysPeriod(Number(value));
+    setPeriodFrom(from);setPeriodTo(to);
+  };
   const periodError=validatePeriod(periodFrom,periodTo);
   const periodOrders=filterByCreatedAt(orders,periodFrom,periodTo);
   const periodRoutes=filterByCreatedAt(savedRoutes,periodFrom,periodTo);
@@ -671,9 +679,19 @@ function App(){
       {["dashboard","orders","routes"].includes(view)&&<section className="card period-filter" aria-label="Filtrar por fecha y hora de registro">
         <div className="card-head"><h2>Fecha y hora</h2><span className="small">Registro de pedido / creación de ruta · hora de Lima (UTC−5)</span></div>
         <div className="period-controls">
-          <label>Desde <input type="datetime-local" aria-label="Desde (hora Lima)" value={periodFrom} onChange={e=>setPeriodFrom(e.target.value)}/></label>
-          <label>Hasta <input type="datetime-local" aria-label="Hasta (hora Lima)" value={periodTo} onChange={e=>setPeriodTo(e.target.value)}/></label>
-          <button type="button" className="btn sm" onClick={()=>{setPeriodFrom("");setPeriodTo("");}} disabled={!periodActive}>Limpiar</button>
+          <label>Período
+            <select aria-label="Período rápido" value={periodPreset} onChange={e=>selectPeriodPreset(e.target.value)}>
+              <option value="ALL">Todas las fechas</option>
+              <option value="7">Últimos 7 días</option>
+              <option value="15">Últimos 15 días</option>
+              <option value="30">Últimos 30 días</option>
+              <option value="90">Últimos 90 días</option>
+              <option value="CUSTOM">Personalizado</option>
+            </select>
+          </label>
+          <label>Desde <input type="datetime-local" aria-label="Desde (hora Lima)" value={periodFrom} onChange={e=>{setPeriodFrom(e.target.value);setPeriodPreset("CUSTOM");}}/></label>
+          <label>Hasta <input type="datetime-local" aria-label="Hasta (hora Lima)" value={periodTo} onChange={e=>{setPeriodTo(e.target.value);setPeriodPreset("CUSTOM");}}/></label>
+          <button type="button" className="btn sm" onClick={()=>selectPeriodPreset("ALL")} disabled={!periodActive}>Limpiar</button>
         </div>
         {periodError&&<p className="alert bad" role="alert">{periodError}</p>}
         {periodActive&&!periodError&&<p className="fineprint" role="status">Período aplicado: {periodOrders.length} pedidos y {periodRoutes.length} rutas de los registros recuperados. {(coverage.ordersTruncated||coverage.routesTruncated)?"ADVERTENCIA: consulta paginada parcial; el filtro no garantiza cobertura histórica completa. ":""}{(missingOrderDates||missingRouteDates)?`${missingOrderDates} pedidos y ${missingRouteDates} rutas sin fecha válida, excluidos. `:""}No se filtra por hora de entrega ni hora programada.</p>}
