@@ -349,7 +349,7 @@ td:has(.addr){min-width:180px}
 .period-filter{margin-bottom:14px}
 .period-controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
 .period-controls label{display:flex;flex-direction:column;gap:5px;font-size:.82rem;color:var(--muted);font-weight:600}
-.period-controls input{background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;max-width:100%}
-.period-controls input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.period-controls input,.period-controls select{background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;max-width:100%}
+.period-controls input:focus-visible,.period-controls select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .period-controls .btn{min-height:39px}
-@media(max-width:580px){.period-controls label,.period-controls input{width:100%}.period-controls .btn{width:100%}}
+@media(max-width:580px){.period-controls label,.period-controls input,.period-controls select{width:100%}.period-controls .btn{width:100%}}
