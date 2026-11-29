@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators} from "../src/operations.js";
+import {filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt} from "../src/operations.js";
 
 const orders=[
   {id:"a",address_label:"Av. Arequipa",status:"PENDING"},
@@ -92,4 +92,29 @@ test("US-011: no modifica el arreglo de rutas recibido",()=>{
   const rows=Object.freeze([before]);
   assert.equal(projectRouteIndicators(rows)[0].timeImprovement, -11.11111111111111);
   assert.deepEqual(rows,[before]);
+});
+
+test("fecha/hora en America/Lima incluye límites y respeta UTC",()=>{
+  const events=[
+    {id:"before",created_at:"2026-11-28T14:59:59Z"},
+    {id:"start",created_at:"2026-11-28T15:00:00Z"},
+    {id:"end",created_at:"2026-11-28T15:59:59Z"},
+    {id:"after",created_at:"2026-11-28T16:00:00Z"},
+    {id:"missing"},{id:"bad",created_at:"cualquiera"},
+  ];
+  assert.equal(limaWallTime("2026-11-28T15:00:00Z"),"2026-11-28T10:00");
+  assert.deepEqual(filterByCreatedAt(events,"2026-11-28T10:00","2026-11-28T10:59").map(x=>x.id),["start","end"]);
+  assert.equal(filterByCreatedAt(events).length,6);
+  assert.deepEqual(filterByCreatedAt(events,"2026-11-28T10:00","").map(x=>x.id),["start","end","after"]);
+  assert.deepEqual(filterByCreatedAt(events,"","2026-11-28T09:59").map(x=>x.id),["before"]);
+});
+test("filtro de registro es inmutable, independiente de estados y no inventa fechas",()=>{
+  const rows=Object.freeze([{id:"a",status:"ACTIVE",created_at:"2026-11-28T15:30:00Z"},{id:"b",status:"COMPLETED",created_at:null}]);
+  const within=filterByCreatedAt(rows,"2026-11-28T10:00","2026-11-28T11:00");
+  assert.deepEqual(within.map(x=>x.id),["a"]);
+  assert.deepEqual(filterRoutes(within,"ACTIVE").map(x=>x.id),["a"]);
+  assert.equal(rows.length,2);
+  assert.equal(validatePeriod("2026-11-28T11:00","2026-11-28T10:00") !== null,true);
+  assert.equal(validatePeriod("2026-11-28T10:00","2026-11-28T11:00"),null);
+  assert.deepEqual(filterByCreatedAt(rows,"2026-11-28T11:00","2026-11-28T10:00"),[]);
 });
