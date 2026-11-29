@@ -11,7 +11,7 @@ import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
-import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators} from "./operations.js";
+import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators,filterByCreatedAt,validatePeriod,limaWallTime} from "./operations.js";
 import {distributionCenterReady,distributionCenterPayload} from "./distributionCenter.js";
 
 const cfg = window.__SMARTROUTE_CONFIG__ || {};
@@ -267,6 +267,7 @@ function App(){
   const pendingSaveKey=useRef(null),pendingAssignmentKey=useRef(null);
   const [orderState,setOrderState]=useState("ALL"),[orderSearch,setOrderSearch]=useState("");
   const [routeListState,setRouteListState]=useState("ALL");
+  const [periodFrom,setPeriodFrom]=useState(""),[periodTo,setPeriodTo]=useState("");
   const [trackingLink,setTrackingLink]=useState(null);
   const [trackingNotice,setTrackingNotice]=useState("");
   const [coverage,setCoverage]=useState({ordersTruncated:false,routesTruncated:false});
@@ -557,10 +558,16 @@ function App(){
   const pickOrderState=st=>{setOrderState(st);setOrderSearch("");setView("orders");};
 
   const selected=orders.filter(o=>o.checked);
-  const visibleOrders=filterOrders(orders,orderState,orderSearch);
-  const visibleRoutes=filterRoutes(savedRoutes,routeListState);
+  const periodError=validatePeriod(periodFrom,periodTo);
+  const periodOrders=filterByCreatedAt(orders,periodFrom,periodTo);
+  const periodRoutes=filterByCreatedAt(savedRoutes,periodFrom,periodTo);
+  const periodActive=Boolean(periodFrom||periodTo);
+  const missingOrderDates=periodActive?orders.filter(o=>!limaWallTime(o.created_at)).length:0;
+  const missingRouteDates=periodActive?savedRoutes.filter(r=>!limaWallTime(r.created_at)).length:0;
+  const visibleOrders=filterOrders(periodOrders,orderState,orderSearch);
+  const visibleRoutes=filterRoutes(periodRoutes,routeListState);
   const orderById=useMemo(()=>Object.fromEntries(orders.map(o=>[o.id,o])),[orders]);
-  const summary=summarizeOperations(orders,savedRoutes);
+  const summary=summarizeOperations(periodOrders,periodRoutes);
   const activeCenters=centers.filter(c=>c.active);
   const centerReady=Boolean(currentCenterId)&&distributionCenterReady(centerChoice,centerConfirmed,centerName,inside);
   const depotPoint=useMemo(()=>({lat:Number(depot.latitude),lng:Number(depot.longitude),label:centerName.trim()||"Centro de distribución"}),[depot,centerName]);
@@ -661,22 +668,33 @@ function App(){
       {error&&<div className="alert bad" role="alert"><div><b>No se completó la acción.</b> {error}</div></div>}
       <p className="statusline" role="status">{status}</p>
 
-      {view==="dashboard"&&<Dashboard orders={orders} routes={savedRoutes} coverage={coverage} refresh={refreshExecutive} busy={busy} user={user}
+      {["dashboard","orders","routes"].includes(view)&&<section className="card period-filter" aria-label="Filtrar por fecha y hora de registro">
+        <div className="card-head"><h2>Fecha y hora</h2><span className="small">Registro de pedido / creación de ruta · hora de Lima (UTC−5)</span></div>
+        <div className="period-controls">
+          <label>Desde <input type="datetime-local" aria-label="Desde (hora Lima)" value={periodFrom} onChange={e=>setPeriodFrom(e.target.value)}/></label>
+          <label>Hasta <input type="datetime-local" aria-label="Hasta (hora Lima)" value={periodTo} onChange={e=>setPeriodTo(e.target.value)}/></label>
+          <button type="button" className="btn sm" onClick={()=>{setPeriodFrom("");setPeriodTo("");}} disabled={!periodActive}>Limpiar</button>
+        </div>
+        {periodError&&<p className="alert bad" role="alert">{periodError}</p>}
+        {periodActive&&!periodError&&<p className="fineprint" role="status">Período aplicado: {periodOrders.length} pedidos y {periodRoutes.length} rutas de los registros recuperados. {(coverage.ordersTruncated||coverage.routesTruncated)?"ADVERTENCIA: consulta paginada parcial; el filtro no garantiza cobertura histórica completa. ":""}{(missingOrderDates||missingRouteDates)?`${missingOrderDates} pedidos y ${missingRouteDates} rutas sin fecha válida, excluidos. `:""}No se filtra por hora de entrega ni hora programada.</p>}
+      </section>}
+
+      {view==="dashboard"&&<Dashboard orders={periodOrders} routes={periodRoutes} coverage={coverage} refresh={refreshExecutive} busy={busy} user={user}
         onPickOrderState={pickOrderState} onOpenRoute={openRoute}/>}
 
       {view==="orders"&&<div className="grid2 wide">
         <section className="card" aria-label="Pedidos">
           <div className="card-head"><h2>Pedidos en Firestore</h2><button className="btn sm" onClick={load} disabled={busy}>Actualizar</button></div>
           <Segmented label="Filtrar pedidos por estado" value={orderState} onChange={setOrderState}
-            options={ORDER_STATES.map(st=>({value:st,label:stateLabel[st],count:st==="ALL"?orders.length:summary.ordersByState[st],color:st==="ALL"?null:STATE_COLOR[st]}))}/>
+            options={ORDER_STATES.map(st=>({value:st,label:stateLabel[st],count:st==="ALL"?periodOrders.length:summary.ordersByState[st],color:st==="ALL"?null:STATE_COLOR[st]}))}/>
           <div className="searchbar">
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2"/><path d="m20 20-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
             <input type="search" aria-label="Buscar pedidos" placeholder="Buscar por dirección, código de pedido o ruta" value={orderSearch} onChange={e=>setOrderSearch(e.target.value)}/>
-            <span className="count" role="status"><b>{visibleOrders.length}</b> de {orders.length}{coverage.ordersTruncated?" · parcial":""}</span>
+            <span className="count" role="status"><b>{visibleOrders.length}</b> de {periodOrders.length}{coverage.ordersTruncated?" · parcial":""}</span>
           </div>
           {visibleOrders.length?<div className="tbl-wrap tall"><table className="tbl-anim">
             <thead><tr><th><span className="sr-only">Seleccionar</span></th><th>Pedido</th><th>Dirección</th><th>Estado</th><th>Ruta</th><th>Registro</th><th><span className="sr-only">Acciones</span></th></tr></thead>
-            <tbody key={orderState+"|"+orderSearch}>{visibleOrders.map((o,i)=><tr key={o.id} style={{"--i":Math.min(i,14)}}
+            <tbody key={orderState+"|"+orderSearch+"|"+periodFrom+"|"+periodTo}>{visibleOrders.map((o,i)=><tr key={o.id} style={{"--i":Math.min(i,14)}}
               className={(o.checked?"selected ":"")+(o.status==="PENDING"?"clickable":"")} onClick={e=>{if(e.target.closest("button,input"))return;toggleOrder(o,!o.checked);}}>
               <td><input type="checkbox" aria-label={"Seleccionar pedido "+short(o.id)} checked={o.checked} disabled={busy||o.status!=="PENDING"} onChange={e=>toggleOrder(o,e.target.checked)}/></td>
               <td><span className="mono">{short(o.id)}</span></td>
@@ -686,7 +704,7 @@ function App(){
               <td className="num">{when(o.created_at)}</td>
               <td><button type="button" className="btn sm" disabled={busy||!CUSTOMER_TRACKING_URL} onClick={()=>issueTrackingLink(o)} title="Solo pedidos sintéticos; requiere habilitación de US-016 en API y gateway">Crear enlace</button></td>
             </tr>)}</tbody></table></div>
-          :<p className="empty">{orders.length?"No hay pedidos con este filtro.":"No hay pedidos cargados. Pulsa Actualizar."}</p>}
+          :<p className="empty">{periodOrders.length?"No hay pedidos con este filtro.":"No hay pedidos en el período seleccionado o no se han cargado registros. Pulsa Actualizar."}</p>}
           <div className="actions"><span className="small">{selected.length} seleccionados para planificar</span>
             <button className="btn primary sm" disabled={!selected.length} onClick={()=>setView("planner")}>Planificar con {selected.length||"los"} seleccionados</button></div>
         </section>
@@ -779,16 +797,16 @@ function App(){
       {view==="routes"&&!savedRoute&&<section className="card">
         <div className="card-head"><h2>Rutas optimizadas</h2><button className="btn sm" disabled={busy} onClick={refreshSaved}>Actualizar rutas</button></div>
         <Segmented label="Filtrar rutas por estado" value={routeListState} onChange={setRouteListState}
-          options={ROUTE_STATES.map(st=>({value:st,label:stateLabel[st],count:st==="ALL"?savedRoutes.length:summary.routesByState[st],color:st==="ALL"?null:STATE_COLOR[st]}))}/>
+          options={ROUTE_STATES.map(st=>({value:st,label:stateLabel[st],count:st==="ALL"?periodRoutes.length:summary.routesByState[st],color:st==="ALL"?null:STATE_COLOR[st]}))}/>
         {visibleRoutes.length?<div className="tbl-wrap tall"><table className="tbl-anim">
           <thead><tr><th>Ruta</th><th>Estado</th><th>Entregas</th><th>Tiempo optimizado</th><th>Distancia</th><th>Mejora estimada</th><th>Conductor</th></tr></thead>
-          <tbody key={routeListState}>{visibleRoutes.map((r,i)=><tr key={r.id} className="clickable" style={{"--i":Math.min(i,14)}} onClick={()=>run(()=>showSavedRoute(r.id))}>
+          <tbody key={routeListState+"|"+periodFrom+"|"+periodTo}>{visibleRoutes.map((r,i)=><tr key={r.id} className="clickable" style={{"--i":Math.min(i,14)}} onClick={()=>run(()=>showSavedRoute(r.id))}>
             <td><button className="btn ghost sm mono" onClick={e=>{e.stopPropagation();run(()=>showSavedRoute(r.id));}}>{short(r.id)}</button></td>
             <td><Pill status={r.status}/></td><td className="num">{r.order_ids.length}</td>
             <td className="num">{mins(r.optimized_seconds)}</td><td className="num">{km(r.optimized_meters)}</td>
             <td className="num gainc">{Number.isFinite(r.improvement_pct)?"−"+r.improvement_pct.toFixed(2)+" %":"—"}</td>
             <td>{r.driver_id?"Asignada":"Sin conductor"}</td></tr>)}</tbody></table></div>
-        :<p className="empty">{savedRoutes.length?"No hay rutas con este filtro.":"No se han consultado rutas. Pulsa Actualizar rutas."}</p>}
+        :<p className="empty">{periodRoutes.length?"No hay rutas con este filtro.":"No hay rutas en el período seleccionado o aún no se han consultado."}</p>}
         <p className="fineprint">PLANNED (planificadas), ACTIVE (en recorrido) y COMPLETED (finalizadas). {coverage.routesTruncated?"Consulta parcial.":""}</p>
       </section>}
 
