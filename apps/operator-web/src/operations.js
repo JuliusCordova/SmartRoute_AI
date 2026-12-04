@@ -206,3 +206,23 @@ export function summarizeDriverTotals(rows) {
   const resolved=total.delivered+total.failed;
   return {...total,resolved,effectiveness:resolved?100*total.delivered/resolved:null};
 }
+
+/**
+ * Search routes by driver, assignment and workflow status.
+ * All filters are cumulative; caller applies the Lima created_at period first.
+ * "Assigned" means a route has a driver_id, not an active reservation.
+ */
+export function filterRoutesByDriver(routes,{state="ALL",assignment="ALL",driverId="ALL",query=""}={},directory=[]) {
+  const names=new Map(directory.filter(d=>d?.uid).map(d=>[d.uid,String(d.display_name||d.name||"")]));
+  const term=String(query||"").trim().toLocaleLowerCase("es-PE");
+  return routes.filter(r=>{
+    const uid=typeof r.driver_id==="string"?r.driver_id.trim():"";
+    if(state!=="ALL"&&r.status!==state)return false;
+    if(assignment==="ASSIGNED"&&!uid)return false;
+    if(assignment==="UNASSIGNED"&&uid)return false;
+    if(driverId!=="ALL"&&uid!==driverId)return false;
+    if(!term)return true;
+    return [r.id,uid,names.get(uid),r.distribution_center_name,r.status]
+      .some(v=>String(v||"").toLocaleLowerCase("es-PE").includes(term));
+  });
+}
