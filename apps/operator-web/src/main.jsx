@@ -11,7 +11,7 @@ import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
-import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,fetchPaged,projectRouteIndicators,filterByCreatedAt,validatePeriod,limaWallTime,recentDaysPeriod} from "./operations.js";
+import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,rankDrivers,summarizeDriverTotals,MIN_RESOLVED_FOR_RANKING,filterRoutesByDriver,fetchPaged,projectRouteIndicators,filterByCreatedAt,validatePeriod,limaWallTime,recentDaysPeriod} from "./operations.js";
 import {distributionCenterReady,distributionCenterPayload} from "./distributionCenter.js";
 
 const cfg = window.__SMARTROUTE_CONFIG__ || {};
@@ -252,50 +252,82 @@ function Dashboard({orders,routes,coverage,refresh,busy,user,onPickOrderState,on
 
 /* Performance computed strictly from route ownership and linked order statuses.
  * Synthetic records are not evidence of observed driver efficiency. */
-function DriverPerformance({orders,routes,coverage,onOpenRoute}) {
+function DriverPerformance({orders,routes,coverage,onOpenRoute,directory=[],directoryPartial=false}) {
   const [selected,setSelected]=useState("ALL");
   const [query,setQuery]=useState("");
   const [statusFilter,setStatusFilter]=useState("ALL");
+  const [rankingMode,setRankingMode]=useState("effectiveness");
+  const [compareA,setCompareA]=useState("");
+  const [compareB,setCompareB]=useState("");
   const data=summarizeDrivers(orders,routes);
-  const knownNames={
-    "c3aztz7I57NFa2Qd9sTa37JBp393":"Diego Olivera Rosas",
-    "9g7fa0VdVKNKkMWcHUGZjZMgeb13":"Jorge de la Cruz",
-  };
-  const label=uid=>knownNames[uid]||"Repartidor "+short(uid);
+  // Directory names are optional; ranking population always comes from routes.
+  const names=new Map(directory.filter(d=>d.uid).map(d=>[d.uid,d.display_name||d.name||""]));
+  const label=uid=>names.get(uid)||"Repartidor "+short(uid);
+  const totals=summarizeDriverTotals(data);
+  const partial=coverage.ordersTruncated||coverage.routesTruncated||data.some(d=>d.unavailableOrders>0);
+  const ranked=partial?[]:rankDrivers(data,rankingMode);
+  const rankLabels={effectiveness:"Mayor efectividad",delivered:"Más entregas",perRoute:"Entregas por ruta",completedRoutes:"Rutas finalizadas"};
+  const rankValue=d=>rankingMode==="effectiveness"?d.effectiveness?.toFixed(1)+" %":
+    rankingMode==="delivered"?d.delivered:rankingMode==="perRoute"?d.deliveriesPerCompletedRoute?.toFixed(2):d.completedRoutes;
+  const selectedA=data.find(d=>d.driverId===(compareA||data[0]?.driverId));
+  const selectedB=data.find(d=>d.driverId===(compareB||data.find(x=>x.driverId!==selectedA?.driverId)?.driverId));
   const shown=selected==="ALL"?data:data.filter(d=>d.driverId===selected);
   const records=shown.flatMap(d=>d.orderRows.map(o=>({...o,driverId:d.driverId})))
     .filter(o=>(statusFilter==="ALL"||o.status===statusFilter)
       &&(!query||[o.id,o.routeId,o.address,label(o.driverId)].some(x=>String(x).toLocaleLowerCase("es-PE").includes(query.toLocaleLowerCase("es-PE")))));
-  const partial=coverage.ordersTruncated||coverage.routesTruncated||shown.some(d=>d.unavailableOrders>0);
   return <section className="card" aria-label="Rendimiento de repartidores">
     <div className="card-head"><div><h2>Desempeño por repartidor</h2>
       <p className="small">Pedidos vinculados por ruta al conductor. Efectividad = entregados / (entregados + fallidos). El período filtra por fecha de creación de ruta.</p></div>
       <span className="estimate">{data.length} repartidores con rutas</span></div>
-    {partial&&<p className="alert bad" role="status">Datos incompletos: consulta paginada parcial o pedidos no recuperados. Los indicadores por conductor son provisionales.</p>}
+    {(partial||directoryPartial)&&<p className="alert bad" role="status">{partial?"Datos incompletos: consulta paginada parcial o pedidos no recuperados. Los indicadores por conductor son provisionales.":"Directorio parcial: algunos nombres de repartidores pueden aparecer por identificador. Los indicadores de rutas y pedidos no se ven afectados."}</p>}
 
-    {data.length>=2&&<section aria-label="Comparación de eficiencia entre repartidores">
-      <div className="card-head"><div><h3>Comparativa de repartidores</h3>
-        <p className="small">Comparación para el mismo período seleccionado, utilizando pedidos asignados por ruta y sus resultados registrados.</p></div>
-        <span className="estimate">Oliver vs. Jorge · datos sintéticos</span></div>
-      <div className="grid2 even">
-        {data.filter(d=>knownNames[d.driverId]).map(d=><div className="kpi" key={d.driverId}>
-          <span className="lbl">{label(d.driverId)}</span>
-          <span className="val">{partial?"—":d.effectiveness===null?"—":d.effectiveness.toFixed(1)+" %"}</span>
-          <span className="sub">Efectividad: {d.delivered} entregados / {d.resolved} resueltos</span>
-          <div className="track" style={{marginTop:12,height:9}}><span style={{display:"block",height:"100%",borderRadius:6,background:"var(--accent)",width:partial||d.effectiveness===null?"0%":Math.max(0,Math.min(100,d.effectiveness))+"%"}}/></div>
-          <p className="small">{d.delivered} entregados · {d.failed} fallidos · {d.assignedOrders} asignados · {d.completedRoutes} rutas finalizadas</p>
-          <p className="small">Entregas/ruta finalizada: {partial?"—":d.deliveriesPerCompletedRoute?.toFixed(1)??"—"}</p>
-        </div>)}
+    <div className="grid-kpi">
+      <div className="kpi"><span className="lbl">Repartidores con rutas</span><span className="val">{totals.drivers}</span><span className="sub">Todos los vinculados al período</span></div>
+      <div className="kpi"><span className="lbl">Pedidos entregados</span><span className="val">{totals.delivered}</span><span className="sub">{totals.failed} fallidos</span></div>
+      <div className="kpi"><span className="lbl">Efectividad de flota</span><span className="val">{partial?"—":totals.effectiveness===null?"—":totals.effectiveness.toFixed(1)+" %"}</span><span className="sub">{totals.resolved} pedidos resueltos</span></div>
+      <div className="kpi"><span className="lbl">Rutas finalizadas</span><span className="val">{totals.completedRoutes}</span><span className="sub">De {totals.routes} rutas asignadas</span></div>
+    </div>
+    <section aria-label="Top 10 de repartidores">
+      <div className="card-head"><div><h3>Top 10 de repartidores</h3>
+        <p className="small">Clasificación por indicador y por período. Selecciona un repartidor para filtrar sus pedidos.</p></div></div>
+      <div className="period-controls">
+        <label>Indicador <select aria-label="Indicador del Top 10" value={rankingMode} onChange={e=>setRankingMode(e.target.value)}>
+          {Object.entries(rankLabels).map(([id,name])=><option value={id} key={id}>{name}</option>)}
+        </select></label>
       </div>
-      {(()=>{
-        const a=data.find(d=>d.driverId==="c3aztz7I57NFa2Qd9sTa37JBp393");
-        const b=data.find(d=>d.driverId==="9g7fa0VdVKNKkMWcHUGZjZMgeb13");
-        if(!a||!b)return null;
-        const pp=partial||a.effectiveness===null||b.effectiveness===null?null:a.effectiveness-b.effectiveness;
-        return <p className="fineprint">{pp===null?"Diferencia de efectividad: no calculable con cobertura incompleta o sin pedidos resueltos.":`Diferencia de efectividad (Oliver − Jorge): ${pp>0?"+":""}${pp.toFixed(1)} puntos porcentuales.`} Indicador comparativo de resultado, no velocidad ni productividad horaria observada.</p>;
-      })()}
-    </section>}
-
+      <div className="grid2 even">
+        <div className="card" style={{padding:14}}>
+          <div className="card-head"><h3>{rankLabels[rankingMode]}</h3><span className="estimate">{ranked.length} clasificados</span></div>
+          {ranked.map((d,i)=><button type="button" key={d.driverId} className="legend-row" onClick={()=>setSelected(d.driverId)}>
+            <span><b className="mono">{String(i+1).padStart(2,"0")}</b> {label(d.driverId)}</span>
+            <span className="track"><span style={{width:(rankingMode==="effectiveness"?(d.effectiveness||0):100*((rankingMode==="delivered"?d.delivered:rankingMode==="perRoute"?d.deliveriesPerCompletedRoute:d.completedRoutes)||0)/Math.max(1,...ranked.map(x=>rankingMode==="delivered"?x.delivered:rankingMode==="perRoute"?x.deliveriesPerCompletedRoute:x.completedRoutes)))+"%",background:"var(--accent)"}}/></span>
+            <b>{rankValue(d)}</b>
+          </button>)}
+          {!ranked.length&&<p className="empty">{partial?"Ranking no disponible hasta completar la cobertura de datos.":"Sin suficientes datos para clasificar repartidores."}</p>}
+          <p className="fineprint">{rankingMode==="effectiveness"?"Ranking solo con "+MIN_RESOLVED_FOR_RANKING+" o más pedidos resueltos.": "Ranking por volumen; consulta también efectividad y número de pedidos para interpretarlo."}</p>
+        </div>
+        <div className="card" style={{padding:14}}>
+          <div className="card-head"><h3>Comparar dos repartidores</h3></div>
+          <div className="period-controls">
+            <label>Repartidor A <select aria-label="Conductor A" value={selectedA?.driverId||""} onChange={e=>{setCompareA(e.target.value);if(e.target.value===selectedB?.driverId)setCompareB("");}}>
+              {data.map(d=><option key={d.driverId} value={d.driverId}>{label(d.driverId)}</option>)}
+            </select></label>
+            <label>Repartidor B <select aria-label="Conductor B" value={selectedB?.driverId||""} onChange={e=>setCompareB(e.target.value)}>
+              {data.filter(d=>d.driverId!==selectedA?.driverId).map(d=><option key={d.driverId} value={d.driverId}>{label(d.driverId)}</option>)}
+            </select></label>
+          </div>
+          {[selectedA,selectedB].filter(Boolean).map(d=><div key={d.driverId} className="legend-row">
+            <span>{label(d.driverId)}</span>
+            <span className="track"><span style={{width:(d.effectiveness||0)+"%",background:"var(--accent)"}}/></span>
+            <b>{partial?"—":d.effectiveness===null?"—":d.effectiveness.toFixed(1)+" %"}</b>
+          </div>)}
+          <p className="fineprint">{partial||!selectedA||!selectedB||selectedA.effectiveness===null||selectedB.effectiveness===null?
+          "La comparación requiere dos conductores con pedidos resueltos y cobertura completa.":
+          "Diferencia de efectividad (A − B): "+(selectedA.effectiveness-selectedB.effectiveness).toFixed(1)+" puntos porcentuales."}</p>
+        </div>
+      </div>
+    </section>
+    <div className="card-head"><h3>Todos los repartidores</h3><span className="small">La tabla no se limita al Top 10</span></div>
     <div className="tbl-wrap"><table className="tbl-anim">
       <thead><tr><th>Repartidor</th><th>Rutas</th><th>Finalizadas</th><th>Pedidos vinculados</th><th>Entregados</th><th>Fallidos</th><th>Pendientes</th><th>Efectividad</th><th>Entregas / ruta finalizada</th><th>Mejora de planificación</th></tr></thead>
       <tbody>{shown.map(d=><tr key={d.driverId}>
@@ -323,16 +355,16 @@ function DriverPerformance({orders,routes,coverage,onOpenRoute}) {
       <label>Buscar <input type="search" aria-label="Buscar pedido del repartidor" value={query} onChange={e=>setQuery(e.target.value)} placeholder="ID, dirección o ruta"/></label>
     </div>
     <div className="tbl-wrap tall"><table className="tbl-anim">
-      <thead><tr><th>Pedido</th><th>Repartidor</th><th>Dirección</th><th>Estado</th><th>Ruta</th><th>Origen</th></tr></thead>
+      <thead><tr><th>Pedido</th><th>Repartidor</th><th>Dirección</th><th>Estado</th><th>Ruta</th></tr></thead>
       <tbody>{records.map(o=><tr key={o.id}>
         <td className="mono">{short(o.id)}</td><td>{label(o.driverId)}</td>
         <td>{o.address}</td><td><Pill status={o.status}/></td>
         <td><button type="button" className="btn ghost sm mono" onClick={()=>onOpenRoute(o.routeId)}>{short(o.routeId)}</button></td>
-        <td><span className="estimate">{o.synthetic?"SINTÉTICO":"Sin verificar"}</span></td>
+
       </tr>)}</tbody>
     </table></div>
     {!records.length&&<p className="empty">No hay pedidos que coincidan con los filtros.</p>}
-    <p className="fineprint">Las entregas sintéticas históricas no miden productividad, puntualidad ni tiempos reales del repartidor. La optimización es una estimación de planificación con ORS; no implica conducción más rápida. El filtro temporal corresponde a la creación de la ruta, no a la entrega.</p>
+    <p className="fineprint">Los estados de entrega reflejan registros del sistema; no miden velocidad, duración real ni puntualidad. La optimización de rutas es una estimación independiente. El período corresponde a creación de ruta, no a entrega.</p>
   </section>;
 }
 
@@ -343,6 +375,7 @@ function App(){
   const [savedRoutes,setSavedRoutes]=useState([]),[savedRoute,setSavedRoute]=useState(null);
   const [gpsPosition,setGpsPosition]=useState(null),[gpsNotice,setGpsNotice]=useState("");
   const [drivers,setDrivers]=useState([]),[selectedDriver,setSelectedDriver]=useState("");
+  const [driverDirectory,setDriverDirectory]=useState([]),[directoryPartial,setDirectoryPartial]=useState(false);
   const [centerName,setCenterName]=useState("Centro de distribución");
   const [centerQuery,setCenterQuery]=useState(initialCenter.label),[centerChoice,setCenterChoice]=useState(initialCenter);
   const [centerSuggestions,setCenterSuggestions]=useState([]),[centerSearchState,setCenterSearchState]=useState(""),[centerSearching,setCenterSearching]=useState(false);
@@ -354,6 +387,9 @@ function App(){
   const pendingSaveKey=useRef(null),pendingAssignmentKey=useRef(null);
   const [orderState,setOrderState]=useState("ALL"),[orderSearch,setOrderSearch]=useState("");
   const [routeListState,setRouteListState]=useState("ALL");
+  const [routeDriverFilter,setRouteDriverFilter]=useState("ALL");
+  const [routeAssignmentFilter,setRouteAssignmentFilter]=useState("ALL");
+  const [routeSearch,setRouteSearch]=useState("");
   const [periodFrom,setPeriodFrom]=useState(""),[periodTo,setPeriodTo]=useState("");
   const [periodPreset,setPeriodPreset]=useState("ALL");
   const [trackingLink,setTrackingLink]=useState(null);
@@ -367,7 +403,7 @@ function App(){
   },[theme]);
   const darkNow=theme?theme==="dark":Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches);
 
-  useEffect(()=>auth?onAuthStateChanged(auth,u=>{setUser(u);setPreview(null);setOrders([]);setSavedRoutes([]);setSavedRoute(null);setDrivers([]);setSelectedDriver("");setCenters([]);setEditingCenter(null);setCurrentCenterId(null);setTrackingLink(null);setTrackingNotice("");pendingSaveKey.current=null;pendingAssignmentKey.current=null;setStatus(u?"Sesión iniciada. Consulta tus pedidos.":"Inicia sesión para consultar pedidos.");},e=>setError(e.code)):undefined,[]);
+  useEffect(()=>auth?onAuthStateChanged(auth,u=>{setUser(u);setPreview(null);setOrders([]);setSavedRoutes([]);setSavedRoute(null);setDrivers([]);setSelectedDriver("");setDriverDirectory([]);setDirectoryPartial(false);setCenters([]);setEditingCenter(null);setCurrentCenterId(null);setTrackingLink(null);setTrackingNotice("");pendingSaveKey.current=null;pendingAssignmentKey.current=null;setStatus(u?"Sesión iniciada. Consulta tus pedidos.":"Inicia sesión para consultar pedidos.");},e=>setError(e.code)):undefined,[]);
   useEffect(()=>{
     if(!user||form.latitude!==null||form.address_label.trim().length<3){
       setSuggestions([]);setSearchState("");setSearching(false);return;
@@ -485,15 +521,20 @@ function App(){
   async function run(fn){setBusy(true);setError("");try{await fn()}catch(e){setError(e.message)}finally{setBusy(false)}}
   async function token(){if(!auth?.currentUser) throw new Error("Inicia sesión primero");return auth.currentUser.getIdToken();}
   async function getAllOrders(tkn) {
-    return fetchPaged((limit,cursor)=>api("/api/v1/orders?limit="+limit+(cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:50,maxPages:20});
+    return fetchPaged((limit,cursor)=>api("/api/v1/orders?limit="+limit+(cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:50,maxPages:100});
   }
   async function getAllRoutes(tkn) {
-    return fetchPaged((limit,cursor)=>api("/api/v1/optimized-routes?limit="+limit+(cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:20,maxPages:10});
+    return fetchPaged((limit,cursor)=>api("/api/v1/optimized-routes?limit="+limit+(cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:20,maxPages:100});
+  }
+  async function getDriverDirectory(tkn) {
+    return fetchPaged((limit,cursor)=>api("/api/v1/drivers/directory?limit="+limit+
+      (cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:20,maxPages:100});
   }
   const refreshExecutive=()=>run(async()=>{
     const tkn=await token();
-    const [o,r]=await Promise.all([getAllOrders(tkn),getAllRoutes(tkn)]);
+    const [o,r,d]=await Promise.all([getAllOrders(tkn),getAllRoutes(tkn),getDriverDirectory(tkn)]);
     setOrders(o.items.map(x=>({...x,checked:false})));setSavedRoutes(r.items);
+    setDriverDirectory(d.items);setDirectoryPartial(d.truncated);
     setCoverage({ordersTruncated:o.truncated,routesTruncated:r.truncated});
     setPreview(null);pendingSaveKey.current=null;
     setStatus("Centro de control actualizado: "+o.items.length+" pedidos y "+r.items.length+" rutas."+(o.truncated||r.truncated?" Consulta parcial.":""));
@@ -504,8 +545,9 @@ function App(){
     (async()=>{
       try{
         const tkn=await user.getIdToken();
-        const [o,r]=await Promise.all([getAllOrders(tkn),getAllRoutes(tkn)]);
+        const [o,r,d]=await Promise.all([getAllOrders(tkn),getAllRoutes(tkn),getDriverDirectory(tkn)]);
         if(!live)return;
+        setDriverDirectory(d.items);setDirectoryPartial(d.truncated);
         setOrders(o.items.map(x=>({...x,checked:false})));
         setSavedRoutes(r.items);
         setCoverage({ordersTruncated:o.truncated,routesTruncated:r.truncated});
@@ -660,7 +702,13 @@ function App(){
   const missingOrderDates=periodActive?orders.filter(o=>!limaWallTime(o.created_at)).length:0;
   const missingRouteDates=periodActive?savedRoutes.filter(r=>!limaWallTime(r.created_at)).length:0;
   const visibleOrders=filterOrders(periodOrders,orderState,orderSearch);
-  const visibleRoutes=filterRoutes(periodRoutes,routeListState);
+  const routeDriverNames=new Map(driverDirectory.filter(d=>d.uid).map(d=>[d.uid,d.display_name||d.name||""]));
+  const routeDriverChoices=[...new Set(periodRoutes.map(r=>r.driver_id).filter(Boolean))].sort((a,b)=>
+    String(routeDriverNames.get(a)||a).localeCompare(String(routeDriverNames.get(b)||b),"es-PE"));
+  const visibleRoutes=filterRoutesByDriver(periodRoutes,{
+    state:routeListState,assignment:routeAssignmentFilter,
+    driverId:routeDriverFilter,query:routeSearch
+  },driverDirectory);
   const orderById=useMemo(()=>Object.fromEntries(orders.map(o=>[o.id,o])),[orders]);
   const summary=summarizeOperations(periodOrders,periodRoutes);
   const activeCenters=centers.filter(c=>c.active);
@@ -789,7 +837,7 @@ function App(){
       {view==="dashboard"&&<Dashboard orders={periodOrders} routes={periodRoutes} coverage={coverage} refresh={refreshExecutive} busy={busy} user={user}
         onPickOrderState={pickOrderState} onOpenRoute={openRoute}/>}
 
-      {view==="drivers"&&<DriverPerformance orders={orders} routes={periodRoutes} coverage={coverage} onOpenRoute={openRoute}/>}
+      {view==="drivers"&&<DriverPerformance orders={orders} routes={periodRoutes} coverage={coverage} onOpenRoute={openRoute} directory={driverDirectory} directoryPartial={directoryPartial}/>}
 
       {view==="orders"&&<div className="grid2 wide">
         <section className="card" aria-label="Pedidos">
@@ -907,14 +955,41 @@ function App(){
         <div className="card-head"><h2>Rutas optimizadas</h2><button className="btn sm" disabled={busy} onClick={refreshSaved}>Actualizar rutas</button></div>
         <Segmented label="Filtrar rutas por estado" value={routeListState} onChange={setRouteListState}
           options={ROUTE_STATES.map(st=>({value:st,label:stateLabel[st],count:st==="ALL"?periodRoutes.length:summary.routesByState[st],color:st==="ALL"?null:STATE_COLOR[st]}))}/>
+        <div className="period-controls" aria-label="Filtros de búsqueda de rutas">
+          <label>Repartidor
+            <select aria-label="Filtrar rutas por repartidor" value={routeDriverFilter}
+              onChange={e=>setRouteDriverFilter(e.target.value)}>
+              <option value="ALL">Todos los repartidores</option>
+              {routeDriverChoices.map(uid=><option key={uid} value={uid}>{routeDriverNames.get(uid)||"Repartidor "+short(uid)}</option>)}
+            </select>
+          </label>
+          <label>Asignación
+            <select aria-label="Filtrar rutas por asignación" value={routeAssignmentFilter}
+              onChange={e=>setRouteAssignmentFilter(e.target.value)}>
+              <option value="ALL">Todas las rutas</option>
+              <option value="ASSIGNED">Asignadas a conductor</option>
+              <option value="UNASSIGNED">Sin asignar</option>
+            </select>
+          </label>
+          <label>Buscar
+            <input type="search" aria-label="Buscar ruta, repartidor o sede" value={routeSearch}
+              onChange={e=>setRouteSearch(e.target.value)} placeholder="Conductor, UID, ruta o sede"/>
+          </label>
+          <button type="button" className="btn sm" onClick={()=>{
+            setRouteListState("ALL");setRouteDriverFilter("ALL");setRouteAssignmentFilter("ALL");setRouteSearch("");
+          }} disabled={routeListState==="ALL"&&routeDriverFilter==="ALL"&&routeAssignmentFilter==="ALL"&&!routeSearch}>
+            Limpiar filtros
+          </button>
+        </div>
+        <p className="small" role="status">{visibleRoutes.length} de {periodRoutes.length} rutas coinciden con los filtros.{coverage.routesTruncated?" Consulta de rutas parcial.":""}{directoryPartial?" El directorio de nombres también es parcial.":""} «Asignada» significa que la ruta tiene conductor, no que su reserva siga activa.</p>
         {visibleRoutes.length?<div className="tbl-wrap tall"><table className="tbl-anim">
           <thead><tr><th>Ruta</th><th>Estado</th><th>Entregas</th><th>Tiempo optimizado</th><th>Distancia</th><th>Mejora estimada</th><th>Conductor</th></tr></thead>
-          <tbody key={routeListState+"|"+periodFrom+"|"+periodTo}>{visibleRoutes.map((r,i)=><tr key={r.id} className="clickable" style={{"--i":Math.min(i,14)}} onClick={()=>run(()=>showSavedRoute(r.id))}>
+          <tbody key={routeListState+"|"+routeDriverFilter+"|"+routeAssignmentFilter+"|"+routeSearch+"|"+periodFrom+"|"+periodTo}>{visibleRoutes.map((r,i)=><tr key={r.id} className="clickable" style={{"--i":Math.min(i,14)}} onClick={()=>run(()=>showSavedRoute(r.id))}>
             <td><button className="btn ghost sm mono" onClick={e=>{e.stopPropagation();run(()=>showSavedRoute(r.id));}}>{short(r.id)}</button></td>
             <td><Pill status={r.status}/></td><td className="num">{r.order_ids.length}</td>
             <td className="num">{mins(r.optimized_seconds)}</td><td className="num">{km(r.optimized_meters)}</td>
             <td className="num gainc">{Number.isFinite(r.improvement_pct)?"−"+r.improvement_pct.toFixed(2)+" %":"—"}</td>
-            <td>{r.driver_id?"Asignada":"Sin conductor"}</td></tr>)}</tbody></table></div>
+            <td>{r.driver_id?<><span className="addr">{routeDriverNames.get(r.driver_id)||"Repartidor "+short(r.driver_id)}</span><span className="small"> · Asignada</span></>:"Sin asignar"}</td></tr>)}</tbody></table></div>
         :<p className="empty">{periodRoutes.length?"No hay rutas con este filtro.":"No hay rutas en el período seleccionado o aún no se han consultado."}</p>}
         <p className="fineprint">PLANNED (planificadas), ACTIVE (en recorrido) y COMPLETED (finalizadas). {coverage.routesTruncated?"Consulta parcial.":""}</p>
       </section>}

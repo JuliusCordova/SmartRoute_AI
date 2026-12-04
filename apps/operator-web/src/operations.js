@@ -183,3 +183,46 @@ export function summarizeDrivers(orders, routes) {
     };
   }).sort((a,b)=>b.delivered-a.delivered||a.driverId.localeCompare(b.driverId));
 }
+
+/** Rankings across any number of drivers; never compare insufficient samples as leaders. */
+export const MIN_RESOLVED_FOR_RANKING=20;
+export const DRIVER_RANKING_MODES=["effectiveness","delivered","perRoute","completedRoutes"];
+export function rankDrivers(rows,mode="effectiveness",{minResolved=MIN_RESOLVED_FOR_RANKING,limit=10}={}) {
+  if(!DRIVER_RANKING_MODES.includes(mode))throw new RangeError("Indicador de ranking no soportado");
+  const eligible=rows.filter(d=>
+    mode!=="effectiveness"||(Number.isFinite(d.resolved)&&d.resolved>=minResolved&&Number.isFinite(d.effectiveness)));
+  const metric=d=>mode==="effectiveness"?d.effectiveness:
+    mode==="delivered"?d.delivered:mode==="perRoute"?d.deliveriesPerCompletedRoute:d.completedRoutes;
+  return eligible.filter(d=>Number.isFinite(metric(d)))
+    .sort((a,b)=>metric(b)-metric(a)||(b.resolved||0)-(a.resolved||0)||
+      String(a.driverId).localeCompare(String(b.driverId))).slice(0,limit);
+}
+export function summarizeDriverTotals(rows) {
+  const total=rows.reduce((a,d)=>{
+    a.drivers++;a.routes+=d.routes||0;a.completedRoutes+=d.completedRoutes||0;
+    a.delivered+=d.delivered||0;a.failed+=d.failed||0;a.unavailableOrders+=d.unavailableOrders||0;
+    return a;
+  },{drivers:0,routes:0,completedRoutes:0,delivered:0,failed:0,unavailableOrders:0});
+  const resolved=total.delivered+total.failed;
+  return {...total,resolved,effectiveness:resolved?100*total.delivered/resolved:null};
+}
+
+/**
+ * Search routes by driver, assignment and workflow status.
+ * All filters are cumulative; caller applies the Lima created_at period first.
+ * "Assigned" means a route has a driver_id, not an active reservation.
+ */
+export function filterRoutesByDriver(routes,{state="ALL",assignment="ALL",driverId="ALL",query=""}={},directory=[]) {
+  const names=new Map(directory.filter(d=>d?.uid).map(d=>[d.uid,String(d.display_name||d.name||"")]));
+  const term=String(query||"").trim().toLocaleLowerCase("es-PE");
+  return routes.filter(r=>{
+    const uid=typeof r.driver_id==="string"?r.driver_id.trim():"";
+    if(state!=="ALL"&&r.status!==state)return false;
+    if(assignment==="ASSIGNED"&&!uid)return false;
+    if(assignment==="UNASSIGNED"&&uid)return false;
+    if(driverId!=="ALL"&&uid!==driverId)return false;
+    if(!term)return true;
+    return [r.id,uid,names.get(uid),r.distribution_center_name,r.status]
+      .some(v=>String(v||"").toLocaleLowerCase("es-PE").includes(term));
+  });
+}

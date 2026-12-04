@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt,recentDaysPeriod} from "../src/operations.js";
+import {filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,rankDrivers,summarizeDriverTotals,filterRoutesByDriver,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt,recentDaysPeriod} from "../src/operations.js";
 
 const orders=[
   {id:"a",address_label:"Av. Arequipa",status:"PENDING"},
@@ -178,4 +178,83 @@ test("repartidores: cero rutas significa ninguna métrica",()=>{
   assert.equal(only.effectiveness,null);
   assert.equal(only.deliveriesPerCompletedRoute,null);
   assert.equal(only.estimatedRouteImprovement,null);
+});
+
+test("Top 10: escala con cualquier cantidad de repartidores y respeta el ranking",()=>{
+  const rows=Array.from({length:15},(_,i)=>({
+    driverId:"driver-"+i,resolved:30+i,delivered:30+i,failed:0,
+    effectiveness:80+i,completedRoutes:15-i,deliveriesPerCompletedRoute:i/2,
+  }));
+  const top=rankDrivers(rows,"effectiveness");
+  assert.equal(top.length,10);
+  assert.equal(top[0].driverId,"driver-14");
+  assert.equal(top[9].driverId,"driver-5");
+  assert.equal(rankDrivers(rows,"delivered")[0].driverId,"driver-14");
+  assert.equal(rankDrivers(rows,"completedRoutes")[0].driverId,"driver-0");
+  assert.equal(rankDrivers(rows,"perRoute")[0].driverId,"driver-14");
+});
+test("Top 10 de efectividad excluye muestras pequeñas y no altera los datos",()=>{
+  const rows=[
+    {driverId:"a",resolved:2,delivered:2,effectiveness:100},
+    {driverId:"b",resolved:30,delivered:28,effectiveness:93.33},
+    {driverId:"c",resolved:25,delivered:25,effectiveness:100},
+  ];
+  assert.deepEqual(rankDrivers(rows,"effectiveness").map(x=>x.driverId),["c","b"]);
+  assert.equal(rows[0].driverId,"a");
+  assert.throws(()=>rankDrivers(rows,"desconocido"),RangeError);
+});
+test("Agregado global pondera por pedidos y no promedia porcentajes por repartidor",()=>{
+  const result=summarizeDriverTotals([
+    {routes:2,completedRoutes:2,delivered:10,failed:0,unavailableOrders:0},
+    {routes:1,completedRoutes:1,delivered:1,failed:9,unavailableOrders:0},
+  ]);
+  assert.equal(result.drivers,2);assert.equal(result.completedRoutes,3);
+  assert.equal(result.resolved,20);assert.equal(result.delivered,11);
+  assert.equal(result.effectiveness,55);
+  assert.equal(summarizeDriverTotals([]).effectiveness,null);
+});
+
+test("Rutas: filtros de conductor, asignación y estado son acumulativos",()=>{
+  const rows=[
+    {id:"r-a",driver_id:"uid-a",status:"PLANNED",distribution_center_name:"Sede Norte"},
+    {id:"r-b",driver_id:"uid-b",status:"COMPLETED",distribution_center_name:"Sede Sur"},
+    {id:"r-c",driver_id:null,status:"PLANNED",distribution_center_name:"Sede Norte"},
+    {id:"r-d",status:"CANCELLED",distribution_center_name:"Centro"},
+  ];
+  const names=[{uid:"uid-a",display_name:"Lucía Mendoza"},{uid:"uid-b",display_name:"Jorge de la Cruz"}];
+  assert.deepEqual(filterRoutesByDriver(rows,{assignment:"ASSIGNED"}).map(x=>x.id),["r-a","r-b"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{assignment:"UNASSIGNED"}).map(x=>x.id),["r-c","r-d"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{state:"PLANNED",assignment:"UNASSIGNED"}).map(x=>x.id),["r-c"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{state:"COMPLETED",driverId:"uid-b",assignment:"ASSIGNED"}).map(x=>x.id),["r-b"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{query:"Lucía"},names).map(x=>x.id),["r-a"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{query:"UID-B"},names).map(x=>x.id),["r-b"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{query:"sur"},names).map(x=>x.id),["r-b"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{state:"COMPLETED",driverId:"uid-a"}),[]);
+  assert.equal(rows.length,4);
+});
+test("Rutas: búsqueda sin catálogo permite UID; reserva no se infiere de driver_id",()=>{
+  const r={id:"route",driver_id:"conductor-xyz",status:"COMPLETED"};
+  assert.deepEqual(filterRoutesByDriver([r],{query:"conductor-xyz"}),[r]);
+  assert.deepEqual(filterRoutesByDriver([r],{assignment:"ASSIGNED"}),[r]);
+});
+
+
+test("Paginación histórica: 500 rutas y 100 páginas de capacidad", async()=>{
+  const rows=Array.from({length:500},(_,i)=>({id:String(i)}));
+  const result=await fetchPaged(async(limit,cursor)=>{
+    const start=cursor===null?0:Number(cursor);
+    const end=Math.min(start+limit,rows.length);
+    return {items:rows.slice(start,end),next_cursor:end<rows.length?String(end):null};
+  },{limit:20,maxPages:100});
+  assert.equal(result.items.length,500);
+  assert.equal(result.truncated,false);
+  assert.equal(new Set(result.items.map(x=>x.id)).size,500);
+});
+test("Paginación histórica: advierte cuando excede capacidad",async()=>{
+  const result=await fetchPaged(async(limit,cursor)=>{
+    const start=cursor===null?0:Number(cursor);
+    return {items:Array.from({length:limit},(_,i)=>({id:String(start+i)})),next_cursor:String(start+limit)};
+  },{limit:20,maxPages:100});
+  assert.equal(result.items.length,2000);
+  assert.equal(result.truncated,true);
 });

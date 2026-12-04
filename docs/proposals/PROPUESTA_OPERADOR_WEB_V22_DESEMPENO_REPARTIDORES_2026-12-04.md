@@ -76,3 +76,43 @@ Alcance preferido: frontend React `apps/operator-web` y pruebas. No modificar fi
 
 ## Estado al registrar esta propuesta
 Existe código preliminar en `main` para la vista y métricas por repartidor, **pero no debe darse por terminado**: hay nombres de ejemplo codificados y falta validación visual, CI y despliegue. Esta propuesta es la línea base funcional para completar el incremento Web V2.2.
+
+## Actualización 2026-12-04 — Tablero de flota y cuatro Top 10
+A petición del equipo se amplía la comparación inicialmente planteada:
+- **Top 10 más efectivos** (mínimo 20 pedidos resueltos; orden por porcentaje y muestra).
+- **Top 10 con más entregas**.
+- **Top 10 con más entregas por ruta finalizada**.
+- **Top 10 con más rutas finalizadas**.
+- Tabla de **todos** los conductores con actividad, no solo Oliver/Jorge, y comparador A/B seleccionable.
+- Tarjetas globales: repartidores, pedidos entregados, efectividad ponderada y rutas finalizadas.
+- Se conserva el diseño visual existente de V2.1, sin añadir marcas de origen en cada fila del tablero. La metodología y el carácter simulado del conjunto histórico siguen documentados y deben permanecer transparentes para evaluación del Capstone.
+
+**Rama de implementación:** `feat/operator-v22-fleet-top10`. La implementación de la vista usa UID + nombres disponibles del catálogo; queda pendiente mejorar el endpoint de directorio para mostrar nombres de conductores ocupados e inactivos, así como la validación de build, integración real y QA. No se ha desplegado Web V2.2.
+
+## Actualización — filtros de Rutas guardadas
+
+La lista existente de **Rutas guardadas** incorpora, sin reemplazar el selector de estado ni el filtro global de fechas:
+- **Repartidor:** todos o un UID con rutas recuperadas (incluidos futuros conductores).
+- **Asignación:** todas, **asignadas a un conductor** o **sin asignar**.
+- **Estado de ruta:** todas, PLANNED, ACTIVE, COMPLETED y CANCELLED.
+- **Búsqueda libre:** nombre disponible del conductor, UID, ID de ruta o sede.
+- **Limpiar filtros** y contador de resultados `X de Y`, con advertencia de cobertura parcial.
+
+Los filtros se combinan mediante intersección (AND). **Asignada** significa `route.driver_id` informado, y **no equivale** a una reserva activa en `driver_assignments`. Un conductor puede tener rutas históricas finalizadas y estar libre u ocupado en el momento actual. El período temporal sigue correspondiendo a creación de ruta. La lista de nombres depende de un directorio completo aún pendiente; el UID es el identificador de respaldo seguro.
+
+Pruebas añadidas de asignación, ausencia de conductor, estado, nombres, UID y combinación de filtros.
+
+## Implementación en PR #91 — Directorio completo de conductores
+- Endpoint nuevo (solo operador): `GET /api/v1/drivers/directory?limit=20&cursor=...`, respuesta `DriverPage`, lectura Firestore de perfiles DRIVER, incluye ocupados e inactivos. No modifica asignaciones.
+- El endpoint anterior `GET /api/v1/drivers?available=true` se conserva para la asignación efectiva de rutas (valida disponibilidad y reserva atómica).
+- La Web recupera el directorio mediante páginas, emplea UID como identificador seguro y resuelve nombres para rankings y búsquedas; cuando una identidad histórica ya no tiene rol DRIVER, muestra el UID abreviado sin inventar nombres.
+- Se avisa cuando el directorio o las páginas de pedidos/rutas estén truncados.
+- Filtros de Rutas guardadas: repartidor, asignadas/sin asignar, estado, búsqueda libre y fecha Lima. «Asignada» por `driver_id` no significa «ocupada ahora».
+- Pruebas adicionales: permisos, conductor ocupado/inactivo, restricciones de limit, y filtros combinados.
+
+**Bloqueos verificados de CI:** el frontend `operator-web-build` resultó PASS en una ejecución anterior del PR, mientras que la suite global API falló repetidamente por incompatibilidad de instrumentación FastAPI/OpenTelemetry (`get_logger() takes 1 positional argument but 3 ...`); se requiere remediación independiente de la V2.2 y pasar QA completo antes de merge/despliegue. No interpretar «build frontend PASS» como validación integral.
+
+**Despliegue:** no promover la nueva Web apuntando a un backend sin el endpoint `/drivers/directory`. Secuencia segura: backend revision sin tráfico + pruebas autenticadas, nueva Web sin tráfico + smoke E2E, promoción coordinada con rollback verificable.
+
+## Control de dependencias para habilitar QA
+El 2026-12-04, la matriz CI resolvió FastAPI `0.165.1` (publicado el 2026-12-03), con un error repetido en la instrumentación de OpenTelemetry `get_logger()` sobre la suite de la API. En esta rama se fijó temporalmente `fastapi==0.115.12` en `services/api/requirements.txt` y `services/gateway/requirements.txt`, a fin de comprobar compatibilidad en CI. **No considerar el ajuste resuelto hasta obtener pruebas completas en verde.** Revisar después actualización segura y coherente de FastAPI/OpenTelemetry como tarea técnica separada.
