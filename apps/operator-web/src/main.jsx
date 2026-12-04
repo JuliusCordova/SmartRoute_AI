@@ -355,16 +355,16 @@ function DriverPerformance({orders,routes,coverage,onOpenRoute,directory=[]}) {
       <label>Buscar <input type="search" aria-label="Buscar pedido del repartidor" value={query} onChange={e=>setQuery(e.target.value)} placeholder="ID, dirección o ruta"/></label>
     </div>
     <div className="tbl-wrap tall"><table className="tbl-anim">
-      <thead><tr><th>Pedido</th><th>Repartidor</th><th>Dirección</th><th>Estado</th><th>Ruta</th><th>Origen</th></tr></thead>
+      <thead><tr><th>Pedido</th><th>Repartidor</th><th>Dirección</th><th>Estado</th><th>Ruta</th></tr></thead>
       <tbody>{records.map(o=><tr key={o.id}>
         <td className="mono">{short(o.id)}</td><td>{label(o.driverId)}</td>
         <td>{o.address}</td><td><Pill status={o.status}/></td>
         <td><button type="button" className="btn ghost sm mono" onClick={()=>onOpenRoute(o.routeId)}>{short(o.routeId)}</button></td>
-        <td><span className="estimate">Registro</span></td>
+
       </tr>)}</tbody>
     </table></div>
     {!records.length&&<p className="empty">No hay pedidos que coincidan con los filtros.</p>}
-    <p className="fineprint">Las entregas sintéticas históricas no miden productividad, puntualidad ni tiempos reales del repartidor. La optimización es una estimación de planificación con ORS; no implica conducción más rápida. El filtro temporal corresponde a la creación de la ruta, no a la entrega.</p>
+    <p className="fineprint">Los estados de entrega reflejan registros del sistema; no miden velocidad, duración real ni puntualidad. La optimización de rutas es una estimación independiente. El período corresponde a creación de ruta, no a entrega.</p>
   </section>;
 }
 
