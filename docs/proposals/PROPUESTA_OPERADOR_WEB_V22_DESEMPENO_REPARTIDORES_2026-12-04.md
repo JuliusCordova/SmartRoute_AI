@@ -101,3 +101,15 @@ La lista existente de **Rutas guardadas** incorpora, sin reemplazar el selector 
 Los filtros se combinan mediante intersección (AND). **Asignada** significa `route.driver_id` informado, y **no equivale** a una reserva activa en `driver_assignments`. Un conductor puede tener rutas históricas finalizadas y estar libre u ocupado en el momento actual. El período temporal sigue correspondiendo a creación de ruta. La lista de nombres depende de un directorio completo aún pendiente; el UID es el identificador de respaldo seguro.
 
 Pruebas añadidas de asignación, ausencia de conductor, estado, nombres, UID y combinación de filtros.
+
+## Implementación en PR #91 — Directorio completo de conductores
+- Endpoint nuevo (solo operador): `GET /api/v1/drivers/directory?limit=20&cursor=...`, respuesta `DriverPage`, lectura Firestore de perfiles DRIVER, incluye ocupados e inactivos. No modifica asignaciones.
+- El endpoint anterior `GET /api/v1/drivers?available=true` se conserva para la asignación efectiva de rutas (valida disponibilidad y reserva atómica).
+- La Web recupera el directorio mediante páginas, emplea UID como identificador seguro y resuelve nombres para rankings y búsquedas; cuando una identidad histórica ya no tiene rol DRIVER, muestra el UID abreviado sin inventar nombres.
+- Se avisa cuando el directorio o las páginas de pedidos/rutas estén truncados.
+- Filtros de Rutas guardadas: repartidor, asignadas/sin asignar, estado, búsqueda libre y fecha Lima. «Asignada» por `driver_id` no significa «ocupada ahora».
+- Pruebas adicionales: permisos, conductor ocupado/inactivo, restricciones de limit, y filtros combinados.
+
+**Bloqueos verificados de CI:** el frontend `operator-web-build` resultó PASS en una ejecución anterior del PR, mientras que la suite global API falló repetidamente por incompatibilidad de instrumentación FastAPI/OpenTelemetry (`get_logger() takes 1 positional argument but 3 ...`); se requiere remediación independiente de la V2.2 y pasar QA completo antes de merge/despliegue. No interpretar «build frontend PASS» como validación integral.
+
+**Despliegue:** no promover la nueva Web apuntando a un backend sin el endpoint `/drivers/directory`. Secuencia segura: backend revision sin tráfico + pruebas autenticadas, nueva Web sin tráfico + smoke E2E, promoción coordinada con rollback verificable.
