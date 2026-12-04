@@ -113,3 +113,6 @@ Pruebas añadidas de asignación, ausencia de conductor, estado, nombres, UID y 
 **Bloqueos verificados de CI:** el frontend `operator-web-build` resultó PASS en una ejecución anterior del PR, mientras que la suite global API falló repetidamente por incompatibilidad de instrumentación FastAPI/OpenTelemetry (`get_logger() takes 1 positional argument but 3 ...`); se requiere remediación independiente de la V2.2 y pasar QA completo antes de merge/despliegue. No interpretar «build frontend PASS» como validación integral.
 
 **Despliegue:** no promover la nueva Web apuntando a un backend sin el endpoint `/drivers/directory`. Secuencia segura: backend revision sin tráfico + pruebas autenticadas, nueva Web sin tráfico + smoke E2E, promoción coordinada con rollback verificable.
+
+## Control de dependencias para habilitar QA
+El 2026-12-04, la matriz CI resolvió FastAPI `0.165.1` (publicado el 2026-12-03), con un error repetido en la instrumentación de OpenTelemetry `get_logger()` sobre la suite de la API. En esta rama se fijó temporalmente `fastapi==0.115.12` en `services/api/requirements.txt` y `services/gateway/requirements.txt`, a fin de comprobar compatibilidad en CI. **No considerar el ajuste resuelto hasta obtener pruebas completas en verde.** Revisar después actualización segura y coherente de FastAPI/OpenTelemetry como tarea técnica separada.
