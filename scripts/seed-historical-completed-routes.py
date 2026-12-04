@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import random
+import re
 import sys
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -65,6 +66,37 @@ def active_centers(db):
         raise RuntimeError("No active Lima distribution centers with valid geo")
     return sorted(centers,key=lambda x:x["id"])
 
+def existing_address_reference(db):
+    """Use existing Firestore address patterns; do not copy any address verbatim."""
+    samples=[]
+    for snap in db.collection("orders").stream():
+        order=snap.to_dict() or {}
+        if order.get("synthetic_batch")==TAG:
+            continue
+        label=order.get("address_label")
+        geo=order.get("geo") or {}
+        if (isinstance(label,str) and 5<=len(label)<=175 and isinstance(geo,dict)
+            and all(isinstance(geo.get(k),(float,int)) for k in ("latitude","longitude"))
+            and -12.30<=geo["latitude"]<=-11.80 and -77.20<=geo["longitude"]<=-76.80):
+            samples.append({"label":label,"geo":geo})
+    if not samples:
+        raise RuntimeError("No valid existing order addresses found for reference")
+    return samples
+
+
+def synthetic_address(label, route_index, stop_index):
+    """Preserve street/district convention, but use a new fictitious street number."""
+    clean=" ".join(label.split())
+    clean=re.split(r"\\b(?:dpto\\.?|depto\\.?|interior|piso|referencia|contacto)\\b",
+                   clean, maxsplit=1, flags=re.IGNORECASE)[0].strip(" ,-")
+    number=180+((route_index*71+stop_index*139)%3700)
+    if re.search(r"\\b\\d{1,5}\\b",clean):
+        clean=re.sub(r"\\b\\d{1,5}\\b",str(number),clean,count=1)
+    else:
+        clean=clean+", N° "+str(number)
+    return (clean+" · Simulada")[:200]
+
+
 def validate_drivers(db):
     for name,who in DRIVERS:
         u=db.collection("users").document(who).get()
@@ -72,7 +104,7 @@ def validate_drivers(db):
         if not u.exists or not d.exists or (u.to_dict() or {}).get("role")!="DRIVER" or (u.to_dict() or {}).get("active") is not True or (d.to_dict() or {}).get("uid")!=who:
             raise RuntimeError(f"Driver identity invalid: {name}")
 
-def plan_one(index,centers,min_gain,target_gain,max_attempts):
+def plan_one(index,centers,address_reference,min_gain,target_gain,max_attempts):
     # Imports deliberately delayed until planning needs OR-Tools/ORS.
     from app.route_preview import StopPoint, PreviewRequest, compute_preview
     from fastapi import HTTPException
@@ -82,16 +114,22 @@ def plan_one(index,centers,min_gain,target_gain,max_attempts):
     route_id=uid(f"route:{index:03d}")
     order_ids=[uid(f"order:{index:03d}:{n}") for n in range(5)]
     rng=random.Random(f"{TAG}:{index}")
+    nearby=sorted(address_reference,
+        key=lambda x:(x["geo"]["latitude"]-dep["latitude"])**2
+                    +(x["geo"]["longitude"]-dep["longitude"])**2)
+    nearby=nearby[:max(5,min(20,len(nearby)))]
     fallback = None
     for attempt in range(max_attempts):
         points=[]
-        # Local synthetic addresses near an active depot, within Lima bounds.
-        for _ in range(5):
-            lat=dep["latitude"]+rng.uniform(-0.055,0.055)
-            lon=dep["longitude"]+rng.uniform(-0.055,0.055)
+        addresses=[]
+        for n in range(5):
+            seed=nearby[rng.randrange(len(nearby))]
+            lat=seed["geo"]["latitude"]+rng.uniform(-0.007,0.007)
+            lon=seed["geo"]["longitude"]+rng.uniform(-0.007,0.007)
             lat=max(-12.29,min(-11.81,lat))
             lon=max(-77.19,min(-76.81,lon))
             points.append({"latitude":round(lat,6),"longitude":round(lon,6)})
+            addresses.append(synthetic_address(seed["label"],index,n))
         try:
             result=compute_preview(PreviewRequest(
                 depot=StopPoint(id="__depot__",**dep),
@@ -102,7 +140,7 @@ def plan_one(index,centers,min_gain,target_gain,max_attempts):
             continue
         creation,assigned,started,completed=schedule(index)
         candidate = {"index":index,"driver_uid":who,"route_id":route_id,
-                "center":center,"order_ids":order_ids,"points":points,
+                "center":center,"order_ids":order_ids,"points":points,"addresses":addresses,
                 "ordered_order_ids":result.ordered_order_ids,
                 "baseline_seconds":result.baseline_seconds,
                 "optimized_seconds":result.optimized_seconds,
@@ -130,7 +168,7 @@ def verify_plan(plan,min_gain):
     ids=[oid for r in records for oid in r["order_ids"]]
     assert len(ids)==500 and len(set(ids))==500
     for r in records:
-        assert len(r["order_ids"])==len(r["points"])==len(r["ordered_order_ids"])==5
+        assert len(r["order_ids"])==len(r["points"])==len(r["addresses"])==len(r["ordered_order_ids"])==5
         assert set(r["ordered_order_ids"])==set(r["order_ids"])
         assert r["improvement_pct"]>min_gain and r["optimized_seconds"]<r["baseline_seconds"]
         assert r["matrix_provider"]=="openrouteservice"
@@ -143,6 +181,8 @@ def plan(args,db):
         raise RuntimeError("ORS_API_KEY not set in Cloud Shell. Do not paste API keys into the chat or repository.")
     validate_drivers(db)
     centers=active_centers(db)
+    reference=existing_address_reference(db)
+    print(f"Existing address references: {len(reference)}; new addresses are synthetic.")
     p=Path(args.plan)
     if p.exists():
         data=json.loads(p.read_text())
@@ -156,7 +196,7 @@ def plan(args,db):
         if i in records: continue
         if args.max_new>0 and new_count>=args.max_new:
             break
-        item=plan_one(i,centers,args.min_gain,args.target_gain,args.attempts)
+        item=plan_one(i,centers,reference,args.min_gain,args.target_gain,args.attempts)
         records[i]=item
         new_count+=1
         data["routes"]=[records[j] for j in sorted(records)]
@@ -195,8 +235,7 @@ def apply(args,db):
         order_refs=[db.collection("orders").document(oid) for oid in r["order_ids"]]
         now=lambda k:datetime.fromisoformat(r[k])
         points=dict(zip(r["order_ids"],r["points"]))
-        addresses={oid:f"ENTREGA SIMULADA {r['index']+1:03d}-{n+1} · Lima, Perú"
-                   for n,oid in enumerate(r["order_ids"])}
+        addresses=dict(zip(r["order_ids"],r["addresses"]))
         route={
             "id":rid,"route_type":"OPTIMIZED","status":"COMPLETED",
             "driver_id":r["driver_uid"],"assigned_by":f"synthetic:{TAG}",
