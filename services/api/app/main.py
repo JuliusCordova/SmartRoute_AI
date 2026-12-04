@@ -230,6 +230,22 @@ def list_available_drivers(
         raise HTTPException(status_code=503, detail="Driver list unavailable") from None
 
 
+@app.get("/api/v1/drivers/directory", response_model=DriverPage, tags=["Driver assignment"])
+def list_driver_directory(
+    limit: int = Query(default=20, ge=1, le=20),
+    cursor: str | None = Query(default=None, min_length=1, max_length=128),
+    actor: UserContext = Depends(require_operator),
+    repo: FirestoreDriverAssignmentRepository = Depends(get_driver_assignment_repository),
+):
+    """Operator-only, read-only directory including occupied/inactive drivers."""
+    try:
+        return repo.list_directory(limit=limit, after=cursor)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid driver directory cursor") from None
+    except Exception:
+        raise HTTPException(status_code=503, detail="Driver directory unavailable") from None
+
+
 # US-012/013/014: authenticated mobile DRIVER workflow.
 from .driver_workflow import WorkflowRequest, StopResultRequest, RouteReceipt, StopReceipt
 from .qa_write_guard import QaWriteGuardDenied
