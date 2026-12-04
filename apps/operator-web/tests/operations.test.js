@@ -237,3 +237,24 @@ test("Rutas: búsqueda sin catálogo permite UID; reserva no se infiere de drive
   assert.deepEqual(filterRoutesByDriver([r],{query:"conductor-xyz"}),[r]);
   assert.deepEqual(filterRoutesByDriver([r],{assignment:"ASSIGNED"}),[r]);
 });
+
+
+test("Paginación histórica: 500 rutas y 100 páginas de capacidad", async()=>{
+  const rows=Array.from({length:500},(_,i)=>({id:String(i)}));
+  const result=await fetchPaged(async(limit,cursor)=>{
+    const start=cursor===null?0:Number(cursor);
+    const end=Math.min(start+limit,rows.length);
+    return {items:rows.slice(start,end),next_cursor:end<rows.length?String(end):null};
+  },{limit:20,maxPages:100});
+  assert.equal(result.items.length,500);
+  assert.equal(result.truncated,false);
+  assert.equal(new Set(result.items.map(x=>x.id)).size,500);
+});
+test("Paginación histórica: advierte cuando excede capacidad",async()=>{
+  const result=await fetchPaged(async(limit,cursor)=>{
+    const start=cursor===null?0:Number(cursor);
+    return {items:Array.from({length:limit},(_,i)=>({id:String(start+i)})),next_cursor:String(start+limit)};
+  },{limit:20,maxPages:100});
+  assert.equal(result.items.length,2000);
+  assert.equal(result.truncated,true);
+});
