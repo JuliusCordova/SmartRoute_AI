@@ -272,6 +272,30 @@ function DriverPerformance({orders,routes,coverage,onOpenRoute}) {
       <p className="small">Pedidos vinculados por ruta al conductor. Efectividad = entregados / (entregados + fallidos). El período filtra por fecha de creación de ruta.</p></div>
       <span className="estimate">{data.length} repartidores con rutas</span></div>
     {partial&&<p className="alert bad" role="status">Datos incompletos: consulta paginada parcial o pedidos no recuperados. Los indicadores por conductor son provisionales.</p>}
+
+    {data.length>=2&&<section aria-label="Comparación de eficiencia entre repartidores">
+      <div className="card-head"><div><h3>Comparativa de repartidores</h3>
+        <p className="small">Comparación para el mismo período seleccionado, utilizando pedidos asignados por ruta y sus resultados registrados.</p></div>
+        <span className="estimate">Oliver vs. Jorge · datos sintéticos</span></div>
+      <div className="grid2 even">
+        {data.filter(d=>knownNames[d.driverId]).map(d=><div className="kpi" key={d.driverId}>
+          <span className="lbl">{label(d.driverId)}</span>
+          <span className="val">{partial?"—":d.effectiveness===null?"—":d.effectiveness.toFixed(1)+" %"}</span>
+          <span className="sub">Efectividad: {d.delivered} entregados / {d.resolved} resueltos</span>
+          <div className="track" style={{marginTop:12,height:9}}><span style={{display:"block",height:"100%",borderRadius:6,background:"var(--accent)",width:partial||d.effectiveness===null?"0%":Math.max(0,Math.min(100,d.effectiveness))+"%"}}/></div>
+          <p className="small">{d.delivered} entregados · {d.failed} fallidos · {d.assignedOrders} asignados · {d.completedRoutes} rutas finalizadas</p>
+          <p className="small">Entregas/ruta finalizada: {partial?"—":d.deliveriesPerCompletedRoute?.toFixed(1)??"—"}</p>
+        </div>)}
+      </div>
+      {(()=>{
+        const a=data.find(d=>d.driverId==="c3aztz7I57NFa2Qd9sTa37JBp393");
+        const b=data.find(d=>d.driverId==="9g7fa0VdVKNKkMWcHUGZjZMgeb13");
+        if(!a||!b)return null;
+        const pp=partial||a.effectiveness===null||b.effectiveness===null?null:a.effectiveness-b.effectiveness;
+        return <p className="fineprint">{pp===null?"Diferencia de efectividad: no calculable con cobertura incompleta o sin pedidos resueltos.":`Diferencia de efectividad (Oliver − Jorge): ${pp>0?"+":""}${pp.toFixed(1)} puntos porcentuales.`} Indicador comparativo de resultado, no velocidad ni productividad horaria observada.</p>;
+      })()}
+    </section>}
+
     <div className="tbl-wrap"><table className="tbl-anim">
       <thead><tr><th>Repartidor</th><th>Rutas</th><th>Finalizadas</th><th>Pedidos vinculados</th><th>Entregados</th><th>Fallidos</th><th>Pendientes</th><th>Efectividad</th><th>Entregas / ruta finalizada</th><th>Mejora de planificación</th></tr></thead>
       <tbody>{shown.map(d=><tr key={d.driverId}>
