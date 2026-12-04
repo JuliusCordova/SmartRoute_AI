@@ -252,7 +252,7 @@ function Dashboard({orders,routes,coverage,refresh,busy,user,onPickOrderState,on
 
 /* Performance computed strictly from route ownership and linked order statuses.
  * Synthetic records are not evidence of observed driver efficiency. */
-function DriverPerformance({orders,routes,coverage,onOpenRoute,directory=[]}) {
+function DriverPerformance({orders,routes,coverage,onOpenRoute,directory=[],directoryPartial=false}) {
   const [selected,setSelected]=useState("ALL");
   const [query,setQuery]=useState("");
   const [statusFilter,setStatusFilter]=useState("ALL");
@@ -279,7 +279,7 @@ function DriverPerformance({orders,routes,coverage,onOpenRoute,directory=[]}) {
     <div className="card-head"><div><h2>Desempeño por repartidor</h2>
       <p className="small">Pedidos vinculados por ruta al conductor. Efectividad = entregados / (entregados + fallidos). El período filtra por fecha de creación de ruta.</p></div>
       <span className="estimate">{data.length} repartidores con rutas</span></div>
-    {partial&&<p className="alert bad" role="status">Datos incompletos: consulta paginada parcial o pedidos no recuperados. Los indicadores por conductor son provisionales.</p>}
+    {(partial||directoryPartial)&&<p className="alert bad" role="status">{partial?"Datos incompletos: consulta paginada parcial o pedidos no recuperados. Los indicadores por conductor son provisionales.":"Directorio parcial: algunos nombres de repartidores pueden aparecer por identificador. Los indicadores de rutas y pedidos no se ven afectados."}</p>}
 
     <div className="grid-kpi">
       <div className="kpi"><span className="lbl">Repartidores con rutas</span><span className="val">{totals.drivers}</span><span className="sub">Todos los vinculados al período</span></div>
@@ -837,7 +837,7 @@ function App(){
       {view==="dashboard"&&<Dashboard orders={periodOrders} routes={periodRoutes} coverage={coverage} refresh={refreshExecutive} busy={busy} user={user}
         onPickOrderState={pickOrderState} onOpenRoute={openRoute}/>}
 
-      {view==="drivers"&&<DriverPerformance orders={orders} routes={periodRoutes} coverage={coverage} onOpenRoute={openRoute} directory={driverDirectory}/>}
+      {view==="drivers"&&<DriverPerformance orders={orders} routes={periodRoutes} coverage={coverage} onOpenRoute={openRoute} directory={driverDirectory} directoryPartial={directoryPartial}/>}
 
       {view==="orders"&&<div className="grid2 wide">
         <section className="card" aria-label="Pedidos">
@@ -981,7 +981,7 @@ function App(){
             Limpiar filtros
           </button>
         </div>
-        <p className="small" role="status">{visibleRoutes.length} de {periodRoutes.length} rutas coinciden con los filtros.{coverage.routesTruncated?" Consulta parcial.":""} «Asignada» significa que la ruta tiene conductor, no que su reserva siga activa.</p>
+        <p className="small" role="status">{visibleRoutes.length} de {periodRoutes.length} rutas coinciden con los filtros.{coverage.routesTruncated?" Consulta de rutas parcial.":""}{directoryPartial?" El directorio de nombres también es parcial.":""} «Asignada» significa que la ruta tiene conductor, no que su reserva siga activa.</p>
         {visibleRoutes.length?<div className="tbl-wrap tall"><table className="tbl-anim">
           <thead><tr><th>Ruta</th><th>Estado</th><th>Entregas</th><th>Tiempo optimizado</th><th>Distancia</th><th>Mejora estimada</th><th>Conductor</th></tr></thead>
           <tbody key={routeListState+"|"+routeDriverFilter+"|"+routeAssignmentFilter+"|"+routeSearch+"|"+periodFrom+"|"+periodTo}>{visibleRoutes.map((r,i)=><tr key={r.id} className="clickable" style={{"--i":Math.min(i,14)}} onClick={()=>run(()=>showSavedRoute(r.id))}>
