@@ -375,6 +375,7 @@ function App(){
   const [savedRoutes,setSavedRoutes]=useState([]),[savedRoute,setSavedRoute]=useState(null);
   const [gpsPosition,setGpsPosition]=useState(null),[gpsNotice,setGpsNotice]=useState("");
   const [drivers,setDrivers]=useState([]),[selectedDriver,setSelectedDriver]=useState("");
+  const [driverDirectory,setDriverDirectory]=useState([]),[directoryPartial,setDirectoryPartial]=useState(false);
   const [centerName,setCenterName]=useState("Centro de distribución");
   const [centerQuery,setCenterQuery]=useState(initialCenter.label),[centerChoice,setCenterChoice]=useState(initialCenter);
   const [centerSuggestions,setCenterSuggestions]=useState([]),[centerSearchState,setCenterSearchState]=useState(""),[centerSearching,setCenterSearching]=useState(false);
@@ -402,7 +403,7 @@ function App(){
   },[theme]);
   const darkNow=theme?theme==="dark":Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches);
 
-  useEffect(()=>auth?onAuthStateChanged(auth,u=>{setUser(u);setPreview(null);setOrders([]);setSavedRoutes([]);setSavedRoute(null);setDrivers([]);setSelectedDriver("");setCenters([]);setEditingCenter(null);setCurrentCenterId(null);setTrackingLink(null);setTrackingNotice("");pendingSaveKey.current=null;pendingAssignmentKey.current=null;setStatus(u?"Sesión iniciada. Consulta tus pedidos.":"Inicia sesión para consultar pedidos.");},e=>setError(e.code)):undefined,[]);
+  useEffect(()=>auth?onAuthStateChanged(auth,u=>{setUser(u);setPreview(null);setOrders([]);setSavedRoutes([]);setSavedRoute(null);setDrivers([]);setSelectedDriver("");setDriverDirectory([]);setDirectoryPartial(false);setCenters([]);setEditingCenter(null);setCurrentCenterId(null);setTrackingLink(null);setTrackingNotice("");pendingSaveKey.current=null;pendingAssignmentKey.current=null;setStatus(u?"Sesión iniciada. Consulta tus pedidos.":"Inicia sesión para consultar pedidos.");},e=>setError(e.code)):undefined,[]);
   useEffect(()=>{
     if(!user||form.latitude!==null||form.address_label.trim().length<3){
       setSuggestions([]);setSearchState("");setSearching(false);return;
@@ -525,10 +526,15 @@ function App(){
   async function getAllRoutes(tkn) {
     return fetchPaged((limit,cursor)=>api("/api/v1/optimized-routes?limit="+limit+(cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:20,maxPages:10});
   }
+  async function getDriverDirectory(tkn) {
+    return fetchPaged((limit,cursor)=>api("/api/v1/drivers/directory?limit="+limit+
+      (cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:20,maxPages:100});
+  }
   const refreshExecutive=()=>run(async()=>{
     const tkn=await token();
-    const [o,r]=await Promise.all([getAllOrders(tkn),getAllRoutes(tkn)]);
+    const [o,r,d]=await Promise.all([getAllOrders(tkn),getAllRoutes(tkn),getDriverDirectory(tkn)]);
     setOrders(o.items.map(x=>({...x,checked:false})));setSavedRoutes(r.items);
+    setDriverDirectory(d.items);setDirectoryPartial(d.truncated);
     setCoverage({ordersTruncated:o.truncated,routesTruncated:r.truncated});
     setPreview(null);pendingSaveKey.current=null;
     setStatus("Centro de control actualizado: "+o.items.length+" pedidos y "+r.items.length+" rutas."+(o.truncated||r.truncated?" Consulta parcial.":""));
@@ -539,8 +545,9 @@ function App(){
     (async()=>{
       try{
         const tkn=await user.getIdToken();
-        const [o,r]=await Promise.all([getAllOrders(tkn),getAllRoutes(tkn)]);
+        const [o,r,d]=await Promise.all([getAllOrders(tkn),getAllRoutes(tkn),getDriverDirectory(tkn)]);
         if(!live)return;
+        setDriverDirectory(d.items);setDirectoryPartial(d.truncated);
         setOrders(o.items.map(x=>({...x,checked:false})));
         setSavedRoutes(r.items);
         setCoverage({ordersTruncated:o.truncated,routesTruncated:r.truncated});
@@ -695,13 +702,13 @@ function App(){
   const missingOrderDates=periodActive?orders.filter(o=>!limaWallTime(o.created_at)).length:0;
   const missingRouteDates=periodActive?savedRoutes.filter(r=>!limaWallTime(r.created_at)).length:0;
   const visibleOrders=filterOrders(periodOrders,orderState,orderSearch);
-  const routeDriverNames=new Map(drivers.filter(d=>d.uid).map(d=>[d.uid,d.display_name||d.name||""]));
+  const routeDriverNames=new Map(driverDirectory.filter(d=>d.uid).map(d=>[d.uid,d.display_name||d.name||""]));
   const routeDriverChoices=[...new Set(periodRoutes.map(r=>r.driver_id).filter(Boolean))].sort((a,b)=>
     String(routeDriverNames.get(a)||a).localeCompare(String(routeDriverNames.get(b)||b),"es-PE"));
   const visibleRoutes=filterRoutesByDriver(periodRoutes,{
     state:routeListState,assignment:routeAssignmentFilter,
     driverId:routeDriverFilter,query:routeSearch
-  },drivers);
+  },driverDirectory);
   const orderById=useMemo(()=>Object.fromEntries(orders.map(o=>[o.id,o])),[orders]);
   const summary=summarizeOperations(periodOrders,periodRoutes);
   const activeCenters=centers.filter(c=>c.active);
@@ -830,7 +837,7 @@ function App(){
       {view==="dashboard"&&<Dashboard orders={periodOrders} routes={periodRoutes} coverage={coverage} refresh={refreshExecutive} busy={busy} user={user}
         onPickOrderState={pickOrderState} onOpenRoute={openRoute}/>}
 
-      {view==="drivers"&&<DriverPerformance orders={orders} routes={periodRoutes} coverage={coverage} onOpenRoute={openRoute} directory={drivers}/>}
+      {view==="drivers"&&<DriverPerformance orders={orders} routes={periodRoutes} coverage={coverage} onOpenRoute={openRoute} directory={driverDirectory}/>}
 
       {view==="orders"&&<div className="grid2 wide">
         <section className="card" aria-label="Pedidos">
