@@ -264,7 +264,8 @@ function DriverPerformance({orders,routes,coverage,onOpenRoute,directory=[],dire
   const names=new Map(directory.filter(d=>d.uid).map(d=>[d.uid,d.display_name||d.name||""]));
   const label=uid=>names.get(uid)||"Repartidor "+short(uid);
   const totals=summarizeDriverTotals(data);
-  const ranked=rankDrivers(data,rankingMode);
+  const partial=coverage.ordersTruncated||coverage.routesTruncated||data.some(d=>d.unavailableOrders>0);
+  const ranked=partial?[]:rankDrivers(data,rankingMode);
   const rankLabels={effectiveness:"Mayor efectividad",delivered:"Más entregas",perRoute:"Entregas por ruta",completedRoutes:"Rutas finalizadas"};
   const rankValue=d=>rankingMode==="effectiveness"?d.effectiveness?.toFixed(1)+" %":
     rankingMode==="delivered"?d.delivered:rankingMode==="perRoute"?d.deliveriesPerCompletedRoute?.toFixed(2):d.completedRoutes;
@@ -274,7 +275,6 @@ function DriverPerformance({orders,routes,coverage,onOpenRoute,directory=[],dire
   const records=shown.flatMap(d=>d.orderRows.map(o=>({...o,driverId:d.driverId})))
     .filter(o=>(statusFilter==="ALL"||o.status===statusFilter)
       &&(!query||[o.id,o.routeId,o.address,label(o.driverId)].some(x=>String(x).toLocaleLowerCase("es-PE").includes(query.toLocaleLowerCase("es-PE")))));
-  const partial=coverage.ordersTruncated||coverage.routesTruncated||shown.some(d=>d.unavailableOrders>0);
   return <section className="card" aria-label="Rendimiento de repartidores">
     <div className="card-head"><div><h2>Desempeño por repartidor</h2>
       <p className="small">Pedidos vinculados por ruta al conductor. Efectividad = entregados / (entregados + fallidos). El período filtra por fecha de creación de ruta.</p></div>
@@ -303,7 +303,7 @@ function DriverPerformance({orders,routes,coverage,onOpenRoute,directory=[],dire
             <span className="track"><span style={{width:(rankingMode==="effectiveness"?(d.effectiveness||0):100*((rankingMode==="delivered"?d.delivered:rankingMode==="perRoute"?d.deliveriesPerCompletedRoute:d.completedRoutes)||0)/Math.max(1,...ranked.map(x=>rankingMode==="delivered"?x.delivered:rankingMode==="perRoute"?x.deliveriesPerCompletedRoute:x.completedRoutes)))+"%",background:"var(--accent)"}}/></span>
             <b>{rankValue(d)}</b>
           </button>)}
-          {!ranked.length&&<p className="empty">Sin suficientes datos para clasificar repartidores.</p>}
+          {!ranked.length&&<p className="empty">{partial?"Ranking no disponible hasta completar la cobertura de datos.":"Sin suficientes datos para clasificar repartidores."}</p>}
           <p className="fineprint">{rankingMode==="effectiveness"?"Ranking solo con "+MIN_RESOLVED_FOR_RANKING+" o más pedidos resueltos.": "Ranking por volumen; consulta también efectividad y número de pedidos para interpretarlo."}</p>
         </div>
         <div className="card" style={{padding:14}}>
@@ -521,10 +521,10 @@ function App(){
   async function run(fn){setBusy(true);setError("");try{await fn()}catch(e){setError(e.message)}finally{setBusy(false)}}
   async function token(){if(!auth?.currentUser) throw new Error("Inicia sesión primero");return auth.currentUser.getIdToken();}
   async function getAllOrders(tkn) {
-    return fetchPaged((limit,cursor)=>api("/api/v1/orders?limit="+limit+(cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:50,maxPages:20});
+    return fetchPaged((limit,cursor)=>api("/api/v1/orders?limit="+limit+(cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:50,maxPages:100});
   }
   async function getAllRoutes(tkn) {
-    return fetchPaged((limit,cursor)=>api("/api/v1/optimized-routes?limit="+limit+(cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:20,maxPages:10});
+    return fetchPaged((limit,cursor)=>api("/api/v1/optimized-routes?limit="+limit+(cursor?"&cursor="+encodeURIComponent(cursor):""),"GET",tkn),{limit:20,maxPages:100});
   }
   async function getDriverDirectory(tkn) {
     return fetchPaged((limit,cursor)=>api("/api/v1/drivers/directory?limit="+limit+
