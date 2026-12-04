@@ -144,12 +144,14 @@ def plan(args,db):
     else:
         data={"tag":TAG,"project":PROJECT,"database":DATABASE,"min_gain":args.min_gain,"routes":[]}
     records={r["index"]:r for r in data["routes"]}
+    new_count=0
     for i in range(100):
         if i in records: continue
-        if args.max_new>0 and len(records)>=args.max_new+args.resume_count:
+        if args.max_new>0 and new_count>=args.max_new:
             break
         item=plan_one(i,centers,args.min_gain,args.attempts)
         records[i]=item
+        new_count+=1
         data["routes"]=[records[j] for j in sorted(records)]
         p.write_text(json.dumps(data,indent=2,ensure_ascii=False)+"\n")
         print(f"PLANNED {len(records):3}/100 route={item['route_id']} driver={DRIVERS[i%2][0]} gain_estimated={item['improvement_pct']:.2f}%")
