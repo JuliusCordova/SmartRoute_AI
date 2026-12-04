@@ -87,11 +87,11 @@ def existing_address_reference(db):
 def synthetic_address(label, route_index, stop_index):
     """Preserve street/district convention, but use a new fictitious street number."""
     clean=" ".join(label.split())
-    clean=re.split(r"\\b(?:dpto\\.?|depto\\.?|interior|piso|referencia|contacto)\\b",
+    clean=re.split(r"\b(?:dpto\.?|depto\.?|interior|piso|referencia|contacto)\b",
                    clean, maxsplit=1, flags=re.IGNORECASE)[0].strip(" ,-")
     number=180+((route_index*71+stop_index*139)%3700)
-    if re.search(r"\\b\\d{1,5}\\b",clean):
-        clean=re.sub(r"\\b\\d{1,5}\\b",str(number),clean,count=1)
+    if re.search(r"\b\d{1,5}\b",clean):
+        clean=re.sub(r"\b\d{1,5}\b",str(number),clean,count=1)
     else:
         clean=clean+", N° "+str(number)
     return (clean+" · Simulada")[:200]
