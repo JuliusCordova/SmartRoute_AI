@@ -72,7 +72,7 @@ def validate_drivers(db):
         if not u.exists or not d.exists or (u.to_dict() or {}).get("role")!="DRIVER" or (u.to_dict() or {}).get("active") is not True or (d.to_dict() or {}).get("uid")!=who:
             raise RuntimeError(f"Driver identity invalid: {name}")
 
-def plan_one(index,centers,min_gain,max_attempts):
+def plan_one(index,centers,min_gain,target_gain,max_attempts):
     # Imports deliberately delayed until planning needs OR-Tools/ORS.
     from app.route_preview import StopPoint, PreviewRequest, compute_preview
     from fastapi import HTTPException
@@ -82,6 +82,7 @@ def plan_one(index,centers,min_gain,max_attempts):
     route_id=uid(f"route:{index:03d}")
     order_ids=[uid(f"order:{index:03d}:{n}") for n in range(5)]
     rng=random.Random(f"{TAG}:{index}")
+    fallback = None
     for attempt in range(max_attempts):
         points=[]
         # Local synthetic addresses near an active depot, within Lima bounds.
@@ -100,7 +101,7 @@ def plan_one(index,centers,min_gain,max_attempts):
         if result.improvement_pct <= min_gain:
             continue
         creation,assigned,started,completed=schedule(index)
-        return {"index":index,"driver_uid":who,"route_id":route_id,
+        candidate = {"index":index,"driver_uid":who,"route_id":route_id,
                 "center":center,"order_ids":order_ids,"points":points,
                 "ordered_order_ids":result.ordered_order_ids,
                 "baseline_seconds":result.baseline_seconds,
@@ -113,6 +114,12 @@ def plan_one(index,centers,min_gain,max_attempts):
                 "warnings":result.warnings,
                 "created_at":creation.isoformat(),"assigned_at":assigned.isoformat(),
                 "started_at":started.isoformat(),"completed_at":completed.isoformat()}
+        if result.improvement_pct >= target_gain:
+            return candidate
+        if fallback is None or result.improvement_pct > fallback["improvement_pct"]:
+            fallback = candidate
+    if fallback is not None:
+        return fallback
     raise RuntimeError(f"Route {index+1} could not reach >{min_gain}% estimated gain in {max_attempts} real ORS attempts. Nothing was fabricated.")
 
 def verify_plan(plan,min_gain):
@@ -139,24 +146,30 @@ def plan(args,db):
     p=Path(args.plan)
     if p.exists():
         data=json.loads(p.read_text())
-        if data.get("tag")!=TAG or data.get("project")!=PROJECT or data.get("database")!=DATABASE or data.get("min_gain")!=args.min_gain:
+        if data.get("tag")!=TAG or data.get("project")!=PROJECT or data.get("database")!=DATABASE or data.get("min_gain")!=args.min_gain or data.get("target_gain")!=args.target_gain:
             raise RuntimeError("Existing plan belongs to a different scenario; use another --plan filename")
     else:
-        data={"tag":TAG,"project":PROJECT,"database":DATABASE,"min_gain":args.min_gain,"routes":[]}
+        data={"tag":TAG,"project":PROJECT,"database":DATABASE,"min_gain":args.min_gain,"target_gain":args.target_gain,"routes":[]}
     records={r["index"]:r for r in data["routes"]}
     new_count=0
     for i in range(100):
         if i in records: continue
         if args.max_new>0 and new_count>=args.max_new:
             break
-        item=plan_one(i,centers,args.min_gain,args.attempts)
+        item=plan_one(i,centers,args.min_gain,args.target_gain,args.attempts)
         records[i]=item
         new_count+=1
         data["routes"]=[records[j] for j in sorted(records)]
         p.write_text(json.dumps(data,indent=2,ensure_ascii=False)+"\n")
         print(f"PLANNED {len(records):3}/100 route={item['route_id']} driver={DRIVERS[i%2][0]} gain_estimated={item['improvement_pct']:.2f}%")
     print(f"Plan saved: {p} routes={len(records)}/100. Firestore UNCHANGED.")
-    if len(records)==100:verify_plan(data,args.min_gain);print("PLAN READY: 100 routes, 500 orders; use --apply only after review")
+    if len(records)==100:
+        verify_plan(data,args.min_gain)
+        reached=sum(r["improvement_pct"]>=args.target_gain for r in records.values())
+        base=sum(r["baseline_seconds"] for r in records.values())
+        opt=sum(r["optimized_seconds"] for r in records.values())
+        print(f"PLAN READY: 100 routes, 500 orders; >= {args.target_gain}%: {reached}/100; weighted time saving estimated: {100*(base-opt)/base:.2f}%")
+        print("Favorable selected simulation, not observed operational saving. Use --apply only after review.")
 
 def apply(args,db):
     from google.cloud import firestore
@@ -233,6 +246,7 @@ def main():
     a=argparse.ArgumentParser(description=__doc__)
     a.add_argument("--plan",default="/tmp/smartroute-historical-oct-dec-2026-v1.json")
     a.add_argument("--min-gain",type=float,default=16.0)
+    a.add_argument("--target-gain",type=float,default=20.0,help="Preferred estimated gain threshold")
     a.add_argument("--attempts",type=int,default=15,help="Max real ORS attempts per route")
     a.add_argument("--max-new",type=int,default=5,help="New planning calls per invocation (0=all); resumable")
     a.add_argument("--resume-count",type=int,default=0,help=argparse.SUPPRESS)
@@ -240,6 +254,7 @@ def main():
     a.add_argument("--confirm-write",action="store_true",help="Explicitly write synthetic historical records")
     args=a.parse_args()
     if args.min_gain<16 or args.min_gain>=100: raise RuntimeError("Minimum must be >=16 and <100")
+    if args.target_gain<=args.min_gain or args.target_gain>=100: raise RuntimeError("Target must exceed minimum and be <100")
     if args.confirm_write and not args.apply: raise RuntimeError("--confirm-write requires --apply")
     os.environ["GOOGLE_CLOUD_PROJECT"]=PROJECT
     os.environ["FIRESTORE_DATABASE_ID"]=DATABASE
