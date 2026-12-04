@@ -81,6 +81,53 @@ class FirestoreDriverAssignmentRepository:
         cursor = candidates[scanned - 1].id if more and scanned else None
         return DriverPage(items=result, next_cursor=cursor)
 
+    def list_directory(self, *, limit: int, after: str | None = None) -> DriverPage:
+        """Read-only OPERATOR directory. Includes occupied and inactive DRIVER
+        profiles, never relying on availability as the historical lookup gate.
+        Cursor walks the bounded drivers collection by document ID.
+        """
+        if not 1 <= limit <= 20:
+            raise ValueError("Invalid limit")
+        drivers = self.db.collection("drivers")
+        query = drivers.order_by("__name__")
+        if after:
+            if "/" in after or len(after) > 128 or after in (".", ".."):
+                raise ValueError("Invalid cursor")
+            prior = drivers.document(after).get()
+            if not prior.exists:
+                raise ValueError("Invalid cursor")
+            query = query.start_after(prior)
+        candidates = list(query.limit(101).stream())
+        result = []
+        scanned = 0
+        for candidate in candidates[:100]:
+            scanned += 1
+            data = candidate.to_dict() or {}
+            uid = candidate.id
+            if data.get("uid") != uid:
+                continue
+            profile = self.db.collection("users").document(uid).get()
+            if not profile.exists:
+                continue
+            user = profile.to_dict() or {}
+            if user.get("role") != "DRIVER":
+                continue
+            name = data.get("display_name") or user.get("display_name")
+            if not isinstance(name, str) or not name.strip():
+                name = "Repartidor " + uid[:8]
+            if len(name.strip()) > 120:
+                name = name.strip()[:120]
+            active = data.get("active") is True and user.get("active") is True
+            available = (active and data.get("available") is True and
+                         not self.db.collection("driver_assignments").document(uid).get().exists)
+            result.append(DriverSummary(uid=uid, display_name=name.strip(),
+                                        active=active, available=available))
+            if len(result) >= limit:
+                break
+        more = scanned < len(candidates)
+        cursor = candidates[scanned - 1].id if more and scanned else None
+        return DriverPage(items=result, next_cursor=cursor)
+
     def assign(self, route_id: str, payload: AssignDriverRequest, *,
                operator_uid: str) -> OptimizedRoute:
         if not route_id or len(route_id) > 128 or "/" in route_id:
