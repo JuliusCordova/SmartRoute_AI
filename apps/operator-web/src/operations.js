@@ -121,3 +121,65 @@ export function recentDaysPeriod(days, now=new Date()) {
   const from=limaWallTime(firstDay.toISOString()).slice(0,10)+"T00:00";
   return {from,to};
 }
+
+/**
+ * Driver performance is based on authoritative route -> order relationships.
+ * Route creation date determines the reporting period. Orders on those routes
+ * are included regardless of their own creation date to avoid mismatched denominators.
+ * No driving productivity, real durations or punctuality are inferred.
+ */
+export function summarizeDrivers(orders, routes) {
+  const byOrder=new Map(orders.map(o=>[o.id,o]));
+  const byDriver=new Map();
+  const resolvedStates=new Set(["DELIVERED","FAILED"]);
+  for(const route of routes) {
+    const driverId=route.driver_id;
+    if(typeof driverId!=="string"||!driverId.trim())continue;
+    if(!byDriver.has(driverId))byDriver.set(driverId,{
+      driverId, routes:0, completedRoutes:0, plannedRoutes:0, activeRoutes:0,
+      assignedOrders:0, delivered:0, failed:0, inTransit:0, unresolved:0,
+      unavailableOrders:0, baselineSeconds:0, optimizedSeconds:0,
+      estimatedRouteCount:0, syntheticRoutes:0, orderRows:[],
+    });
+    const stat=byDriver.get(driverId);
+    stat.routes++;
+    if(route.status==="COMPLETED")stat.completedRoutes++;
+    if(route.status==="PLANNED")stat.plannedRoutes++;
+    if(route.status==="ACTIVE")stat.activeRoutes++;
+    if(route.synthetic_history_import===true)stat.syntheticRoutes++;
+    if(Number.isFinite(route.baseline_seconds)&&route.baseline_seconds>0&&
+      Number.isFinite(route.optimized_seconds)&&route.optimized_seconds>=0){
+      stat.baselineSeconds+=route.baseline_seconds;
+      stat.optimizedSeconds+=route.optimized_seconds;
+      stat.estimatedRouteCount++;
+    }
+    const ids=Array.isArray(route.ordered_order_ids)&&route.ordered_order_ids.length?
+      route.ordered_order_ids:Array.isArray(route.order_ids)?route.order_ids:[];
+    for(const id of new Set(ids)) {
+      stat.assignedOrders++;
+      const order=byOrder.get(id);
+      if(!order||order.route_id!==route.id){
+        stat.unavailableOrders++;
+        continue;
+      }
+      if(order.status==="DELIVERED")stat.delivered++;
+      else if(order.status==="FAILED")stat.failed++;
+      else if(order.status==="IN_TRANSIT")stat.inTransit++;
+      else stat.unresolved++;
+      stat.orderRows.push({id:order.id,routeId:route.id,status:order.status,
+        address:order.address_label||"",synthetic:order.data_origin==="synthetic"});
+    }
+  }
+  return [...byDriver.values()].map(s=>{
+    const resolved=s.delivered+s.failed;
+    return {
+      ...s,resolved,
+      effectiveness:resolved?100*s.delivered/resolved:null,
+      fulfillment:s.assignedOrders&&s.unavailableOrders===0?
+        100*s.delivered/s.assignedOrders:null,
+      deliveriesPerCompletedRoute:s.completedRoutes?s.delivered/s.completedRoutes:null,
+      estimatedRouteImprovement:s.baselineSeconds>0?
+        100*(s.baselineSeconds-s.optimizedSeconds)/s.baselineSeconds:null,
+    };
+  }).sort((a,b)=>b.delivered-a.delivered||a.driverId.localeCompare(b.driverId));
+}
