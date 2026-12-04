@@ -11,7 +11,7 @@ import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
-import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators,filterByCreatedAt,validatePeriod,limaWallTime,recentDaysPeriod} from "./operations.js";
+import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,fetchPaged,projectRouteIndicators,filterByCreatedAt,validatePeriod,limaWallTime,recentDaysPeriod} from "./operations.js";
 import {distributionCenterReady,distributionCenterPayload} from "./distributionCenter.js";
 
 const cfg = window.__SMARTROUTE_CONFIG__ || {};
@@ -247,6 +247,69 @@ function Dashboard({orders,routes,coverage,refresh,busy,user,onPickOrderState,on
     </section>
     <div className="actions"><button className="btn" disabled={!user||busy} onClick={refresh}>{busy?"Actualizando…":"Actualizar tablero"}</button></div>
   </>;
+}
+
+
+/* Performance computed strictly from route ownership and linked order statuses.
+ * Synthetic records are not evidence of observed driver efficiency. */
+function DriverPerformance({orders,routes,coverage,onOpenRoute}) {
+  const [selected,setSelected]=useState("ALL");
+  const [query,setQuery]=useState("");
+  const [statusFilter,setStatusFilter]=useState("ALL");
+  const data=summarizeDrivers(orders,routes);
+  const knownNames={
+    "c3aztz7I57NFa2Qd9sTa37JBp393":"Diego Olivera Rosas",
+    "9g7fa0VdVKNKkMWcHUGZjZMgeb13":"Jorge de la Cruz",
+  };
+  const label=uid=>knownNames[uid]||"Repartidor "+short(uid);
+  const shown=selected==="ALL"?data:data.filter(d=>d.driverId===selected);
+  const records=shown.flatMap(d=>d.orderRows.map(o=>({...o,driverId:d.driverId})))
+    .filter(o=>(statusFilter==="ALL"||o.status===statusFilter)
+      &&(!query||[o.id,o.routeId,o.address,label(o.driverId)].some(x=>String(x).toLocaleLowerCase("es-PE").includes(query.toLocaleLowerCase("es-PE")))));
+  const partial=coverage.ordersTruncated||coverage.routesTruncated||shown.some(d=>d.unavailableOrders>0);
+  return <section className="card" aria-label="Rendimiento de repartidores">
+    <div className="card-head"><div><h2>Desempeño por repartidor</h2>
+      <p className="small">Pedidos vinculados por ruta al conductor. Efectividad = entregados / (entregados + fallidos). El período filtra por fecha de creación de ruta.</p></div>
+      <span className="estimate">{data.length} repartidores con rutas</span></div>
+    {partial&&<p className="alert bad" role="status">Datos incompletos: consulta paginada parcial o pedidos no recuperados. Los indicadores por conductor son provisionales.</p>}
+    <div className="tbl-wrap"><table className="tbl-anim">
+      <thead><tr><th>Repartidor</th><th>Rutas</th><th>Finalizadas</th><th>Pedidos vinculados</th><th>Entregados</th><th>Fallidos</th><th>Pendientes</th><th>Efectividad</th><th>Entregas / ruta finalizada</th><th>Mejora de planificación</th></tr></thead>
+      <tbody>{shown.map(d=><tr key={d.driverId}>
+        <td><button type="button" className="btn ghost sm" onClick={()=>setSelected(d.driverId)}>{label(d.driverId)}</button></td>
+        <td className="num">{d.routes}</td><td className="num">{d.completedRoutes}</td>
+        <td className="num">{d.assignedOrders}</td><td className="num">{d.delivered}</td>
+        <td className="num">{d.failed}</td>
+        <td className="num">{d.inTransit+d.unresolved+d.unavailableOrders}</td>
+        <td className="num">{partial?"Parcial":d.effectiveness===null?"—":d.effectiveness.toFixed(1)+" %"}</td>
+        <td className="num">{partial?"Parcial":d.deliveriesPerCompletedRoute===null?"—":d.deliveriesPerCompletedRoute.toFixed(1)}</td>
+        <td className="num">{d.estimatedRouteImprovement===null?"—":"−"+d.estimatedRouteImprovement.toFixed(1)+" %"} <span className="estimate">estimado</span></td>
+      </tr>)}</tbody>
+    </table></div>
+    {!data.length&&<p className="empty">No hay rutas asignadas a repartidores en este período.</p>}
+    <div className="card-head"><h2>Buscar pedidos por repartidor</h2><span className="small">{records.length} coincidencias de registros recuperados</span></div>
+    <div className="period-controls">
+      <label>Repartidor <select aria-label="Seleccionar repartidor" value={selected} onChange={e=>setSelected(e.target.value)}>
+        <option value="ALL">Todos los repartidores</option>{data.map(d=><option key={d.driverId} value={d.driverId}>{label(d.driverId)}</option>)}
+      </select></label>
+      <label>Estado <select aria-label="Estado del pedido del repartidor" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>
+        <option value="ALL">Todos</option><option value="DELIVERED">Entregado</option>
+        <option value="FAILED">No entregado</option><option value="IN_TRANSIT">En camino</option>
+        <option value="ASSIGNED">Asignado</option><option value="PENDING">Pendiente</option>
+      </select></label>
+      <label>Buscar <input type="search" aria-label="Buscar pedido del repartidor" value={query} onChange={e=>setQuery(e.target.value)} placeholder="ID, dirección o ruta"/></label>
+    </div>
+    <div className="tbl-wrap tall"><table className="tbl-anim">
+      <thead><tr><th>Pedido</th><th>Repartidor</th><th>Dirección</th><th>Estado</th><th>Ruta</th><th>Origen</th></tr></thead>
+      <tbody>{records.map(o=><tr key={o.id}>
+        <td className="mono">{short(o.id)}</td><td>{label(o.driverId)}</td>
+        <td>{o.address}</td><td><Pill status={o.status}/></td>
+        <td><button type="button" className="btn ghost sm mono" onClick={()=>onOpenRoute(o.routeId)}>{short(o.routeId)}</button></td>
+        <td><span className="estimate">{o.synthetic?"SINTÉTICO":"Sin verificar"}</span></td>
+      </tr>)}</tbody>
+    </table></div>
+    {!records.length&&<p className="empty">No hay pedidos que coincidan con los filtros.</p>}
+    <p className="fineprint">Las entregas sintéticas históricas no miden productividad, puntualidad ni tiempos reales del repartidor. La optimización es una estimación de planificación con ORS; no implica conducción más rápida. El filtro temporal corresponde a la creación de la ruta, no a la entrega.</p>
+  </section>;
 }
 
 /* ---------- aplicación ---------- */
@@ -613,6 +676,7 @@ function App(){
   const nav=[
     ["dashboard","Indicadores",null],
     ["orders","Pedidos",summary.ordersByState.PENDING||null],
+    ["drivers","Repartidores",null],
     ["planner","Planificar ruta",selected.length||null],
     ["routes","Rutas guardadas",savedRoutes.length||null],
     ["centers","Sedes",activeCenters.length||null],
@@ -620,6 +684,7 @@ function App(){
   const heads={
     dashboard:["Operación · Lima Metropolitana","Indicadores del piloto"],
     orders:["Operación · Lima Metropolitana","Pedidos"],
+    drivers:["Operación · Lima Metropolitana","Desempeño de repartidores"],
     planner:["Planificación"+(currentCenterId?" · "+centerName:""),"Nueva ruta"],
     routes:savedRoute?["Rutas guardadas · "+(savedRoute.distribution_center_name||"sin sede"),"Ruta "+short(savedRoute.id)]:["Planificación","Rutas guardadas"],
     centers:["Configuración","Sedes de distribución"],
@@ -676,7 +741,7 @@ function App(){
       {error&&<div className="alert bad" role="alert"><div><b>No se completó la acción.</b> {error}</div></div>}
       <p className="statusline" role="status">{status}</p>
 
-      {["dashboard","orders","routes"].includes(view)&&<section className="card period-filter" aria-label="Filtrar por fecha y hora de registro">
+      {["dashboard","orders","routes","drivers"].includes(view)&&<section className="card period-filter" aria-label="Filtrar por fecha y hora de registro">
         <div className="card-head"><h2>Fecha y hora</h2><span className="small">Registro de pedido / creación de ruta · hora de Lima (UTC−5)</span></div>
         <div className="period-controls">
           <label>Período
@@ -699,6 +764,8 @@ function App(){
 
       {view==="dashboard"&&<Dashboard orders={periodOrders} routes={periodRoutes} coverage={coverage} refresh={refreshExecutive} busy={busy} user={user}
         onPickOrderState={pickOrderState} onOpenRoute={openRoute}/>}
+
+      {view==="drivers"&&<DriverPerformance orders={orders} routes={periodRoutes} coverage={coverage} onOpenRoute={openRoute}/>}
 
       {view==="orders"&&<div className="grid2 wide">
         <section className="card" aria-label="Pedidos">
