@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt,recentDaysPeriod} from "../src/operations.js";
+import {filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,rankDrivers,summarizeDriverTotals,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt,recentDaysPeriod} from "../src/operations.js";
 
 const orders=[
   {id:"a",address_label:"Av. Arequipa",status:"PENDING"},
@@ -178,4 +178,38 @@ test("repartidores: cero rutas significa ninguna métrica",()=>{
   assert.equal(only.effectiveness,null);
   assert.equal(only.deliveriesPerCompletedRoute,null);
   assert.equal(only.estimatedRouteImprovement,null);
+});
+
+test("Top 10: escala con cualquier cantidad de repartidores y respeta el ranking",()=>{
+  const rows=Array.from({length:15},(_,i)=>({
+    driverId:"driver-"+i,resolved:30+i,delivered:30+i,failed:0,
+    effectiveness:80+i,completedRoutes:15-i,deliveriesPerCompletedRoute:i/2,
+  }));
+  const top=rankDrivers(rows,"effectiveness");
+  assert.equal(top.length,10);
+  assert.equal(top[0].driverId,"driver-14");
+  assert.equal(top[9].driverId,"driver-5");
+  assert.equal(rankDrivers(rows,"delivered")[0].driverId,"driver-14");
+  assert.equal(rankDrivers(rows,"completedRoutes")[0].driverId,"driver-0");
+  assert.equal(rankDrivers(rows,"perRoute")[0].driverId,"driver-14");
+});
+test("Top 10 de efectividad excluye muestras pequeñas y no altera los datos",()=>{
+  const rows=[
+    {driverId:"a",resolved:2,delivered:2,effectiveness:100},
+    {driverId:"b",resolved:30,delivered:28,effectiveness:93.33},
+    {driverId:"c",resolved:25,delivered:25,effectiveness:100},
+  ];
+  assert.deepEqual(rankDrivers(rows,"effectiveness").map(x=>x.driverId),["c","b"]);
+  assert.equal(rows[0].driverId,"a");
+  assert.throws(()=>rankDrivers(rows,"desconocido"),RangeError);
+});
+test("Agregado global pondera por pedidos y no promedia porcentajes por repartidor",()=>{
+  const result=summarizeDriverTotals([
+    {routes:2,completedRoutes:2,delivered:10,failed:0,unavailableOrders:0},
+    {routes:1,completedRoutes:1,delivered:1,failed:9,unavailableOrders:0},
+  ]);
+  assert.equal(result.drivers,2);assert.equal(result.completedRoutes,3);
+  assert.equal(result.resolved,20);assert.equal(result.delivered,11);
+  assert.equal(result.effectiveness,55);
+  assert.equal(summarizeDriverTotals([]).effectiveness,null);
 });
