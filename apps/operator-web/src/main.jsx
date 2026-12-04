@@ -11,7 +11,7 @@ import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
-import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,rankDrivers,summarizeDriverTotals,MIN_RESOLVED_FOR_RANKING,fetchPaged,projectRouteIndicators,filterByCreatedAt,validatePeriod,limaWallTime,recentDaysPeriod} from "./operations.js";
+import {ORDER_STATES,ROUTE_STATES,stateLabel,filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,rankDrivers,summarizeDriverTotals,MIN_RESOLVED_FOR_RANKING,filterRoutesByDriver,fetchPaged,projectRouteIndicators,filterByCreatedAt,validatePeriod,limaWallTime,recentDaysPeriod} from "./operations.js";
 import {distributionCenterReady,distributionCenterPayload} from "./distributionCenter.js";
 
 const cfg = window.__SMARTROUTE_CONFIG__ || {};
@@ -386,6 +386,9 @@ function App(){
   const pendingSaveKey=useRef(null),pendingAssignmentKey=useRef(null);
   const [orderState,setOrderState]=useState("ALL"),[orderSearch,setOrderSearch]=useState("");
   const [routeListState,setRouteListState]=useState("ALL");
+  const [routeDriverFilter,setRouteDriverFilter]=useState("ALL");
+  const [routeAssignmentFilter,setRouteAssignmentFilter]=useState("ALL");
+  const [routeSearch,setRouteSearch]=useState("");
   const [periodFrom,setPeriodFrom]=useState(""),[periodTo,setPeriodTo]=useState("");
   const [periodPreset,setPeriodPreset]=useState("ALL");
   const [trackingLink,setTrackingLink]=useState(null);
@@ -692,7 +695,13 @@ function App(){
   const missingOrderDates=periodActive?orders.filter(o=>!limaWallTime(o.created_at)).length:0;
   const missingRouteDates=periodActive?savedRoutes.filter(r=>!limaWallTime(r.created_at)).length:0;
   const visibleOrders=filterOrders(periodOrders,orderState,orderSearch);
-  const visibleRoutes=filterRoutes(periodRoutes,routeListState);
+  const routeDriverNames=new Map(drivers.filter(d=>d.uid).map(d=>[d.uid,d.display_name||d.name||""]));
+  const routeDriverChoices=[...new Set(periodRoutes.map(r=>r.driver_id).filter(Boolean))].sort((a,b)=>
+    String(routeDriverNames.get(a)||a).localeCompare(String(routeDriverNames.get(b)||b),"es-PE"));
+  const visibleRoutes=filterRoutesByDriver(periodRoutes,{
+    state:routeListState,assignment:routeAssignmentFilter,
+    driverId:routeDriverFilter,query:routeSearch
+  },drivers);
   const orderById=useMemo(()=>Object.fromEntries(orders.map(o=>[o.id,o])),[orders]);
   const summary=summarizeOperations(periodOrders,periodRoutes);
   const activeCenters=centers.filter(c=>c.active);
@@ -939,14 +948,41 @@ function App(){
         <div className="card-head"><h2>Rutas optimizadas</h2><button className="btn sm" disabled={busy} onClick={refreshSaved}>Actualizar rutas</button></div>
         <Segmented label="Filtrar rutas por estado" value={routeListState} onChange={setRouteListState}
           options={ROUTE_STATES.map(st=>({value:st,label:stateLabel[st],count:st==="ALL"?periodRoutes.length:summary.routesByState[st],color:st==="ALL"?null:STATE_COLOR[st]}))}/>
+        <div className="period-controls" aria-label="Filtros de búsqueda de rutas">
+          <label>Repartidor
+            <select aria-label="Filtrar rutas por repartidor" value={routeDriverFilter}
+              onChange={e=>setRouteDriverFilter(e.target.value)}>
+              <option value="ALL">Todos los repartidores</option>
+              {routeDriverChoices.map(uid=><option key={uid} value={uid}>{routeDriverNames.get(uid)||"Repartidor "+short(uid)}</option>)}
+            </select>
+          </label>
+          <label>Asignación
+            <select aria-label="Filtrar rutas por asignación" value={routeAssignmentFilter}
+              onChange={e=>setRouteAssignmentFilter(e.target.value)}>
+              <option value="ALL">Todas las rutas</option>
+              <option value="ASSIGNED">Asignadas a conductor</option>
+              <option value="UNASSIGNED">Sin asignar</option>
+            </select>
+          </label>
+          <label>Buscar
+            <input type="search" aria-label="Buscar ruta, repartidor o sede" value={routeSearch}
+              onChange={e=>setRouteSearch(e.target.value)} placeholder="Conductor, UID, ruta o sede"/>
+          </label>
+          <button type="button" className="btn sm" onClick={()=>{
+            setRouteListState("ALL");setRouteDriverFilter("ALL");setRouteAssignmentFilter("ALL");setRouteSearch("");
+          }} disabled={routeListState==="ALL"&&routeDriverFilter==="ALL"&&routeAssignmentFilter==="ALL"&&!routeSearch}>
+            Limpiar filtros
+          </button>
+        </div>
+        <p className="small" role="status">{visibleRoutes.length} de {periodRoutes.length} rutas coinciden con los filtros.{coverage.routesTruncated?" Consulta parcial.":""} «Asignada» significa que la ruta tiene conductor, no que su reserva siga activa.</p>
         {visibleRoutes.length?<div className="tbl-wrap tall"><table className="tbl-anim">
           <thead><tr><th>Ruta</th><th>Estado</th><th>Entregas</th><th>Tiempo optimizado</th><th>Distancia</th><th>Mejora estimada</th><th>Conductor</th></tr></thead>
-          <tbody key={routeListState+"|"+periodFrom+"|"+periodTo}>{visibleRoutes.map((r,i)=><tr key={r.id} className="clickable" style={{"--i":Math.min(i,14)}} onClick={()=>run(()=>showSavedRoute(r.id))}>
+          <tbody key={routeListState+"|"+routeDriverFilter+"|"+routeAssignmentFilter+"|"+routeSearch+"|"+periodFrom+"|"+periodTo}>{visibleRoutes.map((r,i)=><tr key={r.id} className="clickable" style={{"--i":Math.min(i,14)}} onClick={()=>run(()=>showSavedRoute(r.id))}>
             <td><button className="btn ghost sm mono" onClick={e=>{e.stopPropagation();run(()=>showSavedRoute(r.id));}}>{short(r.id)}</button></td>
             <td><Pill status={r.status}/></td><td className="num">{r.order_ids.length}</td>
             <td className="num">{mins(r.optimized_seconds)}</td><td className="num">{km(r.optimized_meters)}</td>
             <td className="num gainc">{Number.isFinite(r.improvement_pct)?"−"+r.improvement_pct.toFixed(2)+" %":"—"}</td>
-            <td>{r.driver_id?"Asignada":"Sin conductor"}</td></tr>)}</tbody></table></div>
+            <td>{r.driver_id?<><span className="addr">{routeDriverNames.get(r.driver_id)||"Repartidor "+short(r.driver_id)}</span><span className="small"> · Asignada</span></>:"Sin asignar"}</td></tr>)}</tbody></table></div>
         :<p className="empty">{periodRoutes.length?"No hay rutas con este filtro.":"No hay rutas en el período seleccionado o aún no se han consultado."}</p>}
         <p className="fineprint">PLANNED (planificadas), ACTIVE (en recorrido) y COMPLETED (finalizadas). {coverage.routesTruncated?"Consulta parcial.":""}</p>
       </section>}
