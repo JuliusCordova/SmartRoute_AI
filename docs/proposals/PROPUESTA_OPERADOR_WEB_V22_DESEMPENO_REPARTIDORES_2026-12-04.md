@@ -88,3 +88,16 @@ A petición del equipo se amplía la comparación inicialmente planteada:
 - Se conserva el diseño visual existente de V2.1, sin añadir marcas de origen en cada fila del tablero. La metodología y el carácter simulado del conjunto histórico siguen documentados y deben permanecer transparentes para evaluación del Capstone.
 
 **Rama de implementación:** `feat/operator-v22-fleet-top10`. La implementación de la vista usa UID + nombres disponibles del catálogo; queda pendiente mejorar el endpoint de directorio para mostrar nombres de conductores ocupados e inactivos, así como la validación de build, integración real y QA. No se ha desplegado Web V2.2.
+
+## Actualización — filtros de Rutas guardadas
+
+La lista existente de **Rutas guardadas** incorpora, sin reemplazar el selector de estado ni el filtro global de fechas:
+- **Repartidor:** todos o un UID con rutas recuperadas (incluidos futuros conductores).
+- **Asignación:** todas, **asignadas a un conductor** o **sin asignar**.
+- **Estado de ruta:** todas, PLANNED, ACTIVE, COMPLETED y CANCELLED.
+- **Búsqueda libre:** nombre disponible del conductor, UID, ID de ruta o sede.
+- **Limpiar filtros** y contador de resultados `X de Y`, con advertencia de cobertura parcial.
+
+Los filtros se combinan mediante intersección (AND). **Asignada** significa `route.driver_id` informado, y **no equivale** a una reserva activa en `driver_assignments`. Un conductor puede tener rutas históricas finalizadas y estar libre u ocupado en el momento actual. El período temporal sigue correspondiendo a creación de ruta. La lista de nombres depende de un directorio completo aún pendiente; el UID es el identificador de respaldo seguro.
+
+Pruebas añadidas de asignación, ausencia de conductor, estado, nombres, UID y combinación de filtros.
