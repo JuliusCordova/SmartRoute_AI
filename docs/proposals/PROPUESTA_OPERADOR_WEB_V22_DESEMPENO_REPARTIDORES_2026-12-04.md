@@ -76,3 +76,15 @@ Alcance preferido: frontend React `apps/operator-web` y pruebas. No modificar fi
 
 ## Estado al registrar esta propuesta
 Existe código preliminar en `main` para la vista y métricas por repartidor, **pero no debe darse por terminado**: hay nombres de ejemplo codificados y falta validación visual, CI y despliegue. Esta propuesta es la línea base funcional para completar el incremento Web V2.2.
+
+## Actualización 2026-12-04 — Tablero de flota y cuatro Top 10
+A petición del equipo se amplía la comparación inicialmente planteada:
+- **Top 10 más efectivos** (mínimo 20 pedidos resueltos; orden por porcentaje y muestra).
+- **Top 10 con más entregas**.
+- **Top 10 con más entregas por ruta finalizada**.
+- **Top 10 con más rutas finalizadas**.
+- Tabla de **todos** los conductores con actividad, no solo Oliver/Jorge, y comparador A/B seleccionable.
+- Tarjetas globales: repartidores, pedidos entregados, efectividad ponderada y rutas finalizadas.
+- Se conserva el diseño visual existente de V2.1, sin añadir marcas de origen en cada fila del tablero. La metodología y el carácter simulado del conjunto histórico siguen documentados y deben permanecer transparentes para evaluación del Capstone.
+
+**Rama de implementación:** `feat/operator-v22-fleet-top10`. La implementación de la vista usa UID + nombres disponibles del catálogo; queda pendiente mejorar el endpoint de directorio para mostrar nombres de conductores ocupados e inactivos, así como la validación de build, integración real y QA. No se ha desplegado Web V2.2.
