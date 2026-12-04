@@ -18,11 +18,13 @@ import httpx
 
 PROJECT = "proyectopersonal-480420"
 PRIVATE_API_URL = "https://smartroute-api-staging-913797829604.us-central1.run.app"
+V22_API_URL = "https://smartroute-api-v22-913797829604.us-central1.run.app"
 # Exact trusted backend URLs only: no env-controlled arbitrary proxy target.
 # The IAM ID token audience stays on the canonical Cloud Run service URL.
 
 APPROVED_API_URLS = frozenset({
     PRIVATE_API_URL,
+    V22_API_URL,
     "https://us012-version-test---smartroute-api-staging-mkqutd4koq-uc.a.run.app",
     "https://us014-backend-test---smartroute-api-staging-mkqutd4koq-uc.a.run.app",
     "https://qa-route-v2---smartroute-api-staging-mkqutd4koq-uc.a.run.app",
@@ -68,6 +70,7 @@ ALLOWED = {
     ("POST", "/api/v1/driver/me/route/start"),
     ("POST", "/api/v1/driver/me/route/complete"),
     ("GET", "/api/v1/drivers"),
+    ("GET", "/api/v1/drivers/directory"),
     ("POST", "/api/v1/orders"),
     ("POST", "/api/v1/routes"),
     ("POST", "/api/v1/optimization/preview"),
@@ -112,7 +115,9 @@ def verified_firebase_token(authorization: str | None) -> str:
 def private_id_token() -> str:
     # Google-signed token is obtained from metadata/ADC on Cloud Run and never
     # returned to client. No service account keys or token in logs.
-    return id_token.fetch_id_token(GoogleAuthRequest(), PRIVATE_API_URL)
+    target = backend_url()
+    audience = V22_API_URL if target == V22_API_URL else PRIVATE_API_URL
+    return id_token.fetch_id_token(GoogleAuthRequest(), audience)
 
 
 @app.get("/health")
