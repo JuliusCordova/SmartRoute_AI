@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {filterOrders,filterRoutes,summarizeOperations,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt,recentDaysPeriod} from "../src/operations.js";
+import {filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt,recentDaysPeriod} from "../src/operations.js";
 
 const orders=[
   {id:"a",address_label:"Av. Arequipa",status:"PENDING"},
@@ -132,4 +132,50 @@ test("períodos rápidos 7/15/30/90 rellenan hora Lima y límites calendario",()
   ];
   const {from,to}=recentDaysPeriod(7,now);
   assert.deepEqual(filterByCreatedAt(sample,from,to).map(x=>x.id),["inside"]);
+});
+
+test("repartidores: relaciona pedidos por ruta y calcula efectividad individual",()=>{
+  const records=[
+    {id:"o1",route_id:"r1",status:"DELIVERED",address_label:"Simulada 1",data_origin:"synthetic"},
+    {id:"o2",route_id:"r1",status:"FAILED",address_label:"Simulada 2",data_origin:"synthetic"},
+    {id:"o3",route_id:"r2",status:"DELIVERED",address_label:"Simulada 3",data_origin:"synthetic"},
+    {id:"o4",route_id:"r3",status:"ASSIGNED",address_label:"Simulada 4"},
+  ];
+  const routeRecords=[
+    {id:"r1",driver_id:"u1",status:"COMPLETED",order_ids:["o1","o2"],baseline_seconds:1000,optimized_seconds:700,synthetic_history_import:true},
+    {id:"r2",driver_id:"u2",status:"COMPLETED",order_ids:["o3"],baseline_seconds:1000,optimized_seconds:800,synthetic_history_import:true},
+    {id:"r3",driver_id:"u2",status:"PLANNED",order_ids:["o4"],baseline_seconds:900,optimized_seconds:600},
+    {id:"r4",driver_id:null,status:"PLANNED",order_ids:[]},
+  ];
+  const stats=summarizeDrivers(records,routeRecords);
+  const one=stats.find(s=>s.driverId==="u1"),two=stats.find(s=>s.driverId==="u2");
+  assert.equal(stats.length,2);
+  assert.equal(one.delivered,1);assert.equal(one.failed,1);
+  assert.equal(one.effectiveness,50);
+  assert.equal(one.assignedOrders,2);
+  assert.equal(one.deliveriesPerCompletedRoute,1);
+  assert.equal(one.estimatedRouteImprovement,30);
+  assert.equal(two.delivered,1);assert.equal(two.unresolved,1);
+  assert.equal(two.effectiveness,100);
+  assert.equal(two.fulfillment,50);
+  assert.equal(two.plannedRoutes,1);assert.equal(two.completedRoutes,1);
+  assert.equal(two.syntheticRoutes,1);
+  assert.equal(records.length,4);assert.equal(routeRecords.length,4);
+});
+test("repartidores: no atribuye pedidos de otra ruta ni inventa datos faltantes",()=>{
+  const records=[{id:"o",route_id:"r-other",status:"DELIVERED"}];
+  const result=summarizeDrivers(records,[{id:"r",driver_id:"u",status:"COMPLETED",ordered_order_ids:["o","missing"]}])[0];
+  assert.equal(result.assignedOrders,2);
+  assert.equal(result.unavailableOrders,2);
+  assert.equal(result.delivered,0);
+  assert.equal(result.effectiveness,null);
+  assert.equal(result.fulfillment,null);
+  assert.equal(result.estimatedRouteImprovement,null);
+});
+test("repartidores: cero rutas significa ninguna métrica",()=>{
+  assert.deepEqual(summarizeDrivers([],[]),[]);
+  const only=summarizeDrivers([],[{id:"r",driver_id:"u",status:"PLANNED",order_ids:[]}])[0];
+  assert.equal(only.effectiveness,null);
+  assert.equal(only.deliveriesPerCompletedRoute,null);
+  assert.equal(only.estimatedRouteImprovement,null);
 });
