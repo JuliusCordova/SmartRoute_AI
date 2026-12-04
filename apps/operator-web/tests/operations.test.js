@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,rankDrivers,summarizeDriverTotals,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt,recentDaysPeriod} from "../src/operations.js";
+import {filterOrders,filterRoutes,summarizeOperations,summarizeDrivers,rankDrivers,summarizeDriverTotals,filterRoutesByDriver,fetchPaged,projectRouteIndicators,limaWallTime,validatePeriod,filterByCreatedAt,recentDaysPeriod} from "../src/operations.js";
 
 const orders=[
   {id:"a",address_label:"Av. Arequipa",status:"PENDING"},
@@ -212,4 +212,28 @@ test("Agregado global pondera por pedidos y no promedia porcentajes por repartid
   assert.equal(result.resolved,20);assert.equal(result.delivered,11);
   assert.equal(result.effectiveness,55);
   assert.equal(summarizeDriverTotals([]).effectiveness,null);
+});
+
+test("Rutas: filtros de conductor, asignación y estado son acumulativos",()=>{
+  const rows=[
+    {id:"r-a",driver_id:"uid-a",status:"PLANNED",distribution_center_name:"Sede Norte"},
+    {id:"r-b",driver_id:"uid-b",status:"COMPLETED",distribution_center_name:"Sede Sur"},
+    {id:"r-c",driver_id:null,status:"PLANNED",distribution_center_name:"Sede Norte"},
+    {id:"r-d",status:"CANCELLED",distribution_center_name:"Centro"},
+  ];
+  const names=[{uid:"uid-a",display_name:"Lucía Mendoza"},{uid:"uid-b",display_name:"Jorge de la Cruz"}];
+  assert.deepEqual(filterRoutesByDriver(rows,{assignment:"ASSIGNED"}).map(x=>x.id),["r-a","r-b"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{assignment:"UNASSIGNED"}).map(x=>x.id),["r-c","r-d"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{state:"PLANNED",assignment:"UNASSIGNED"}).map(x=>x.id),["r-c"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{state:"COMPLETED",driverId:"uid-b",assignment:"ASSIGNED"}).map(x=>x.id),["r-b"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{query:"Lucía"},names).map(x=>x.id),["r-a"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{query:"UID-B"},names).map(x=>x.id),["r-b"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{query:"sur"},names).map(x=>x.id),["r-b"]);
+  assert.deepEqual(filterRoutesByDriver(rows,{state:"COMPLETED",driverId:"uid-a"}),[]);
+  assert.equal(rows.length,4);
+});
+test("Rutas: búsqueda sin catálogo permite UID; reserva no se infiere de driver_id",()=>{
+  const r={id:"route",driver_id:"conductor-xyz",status:"COMPLETED"};
+  assert.deepEqual(filterRoutesByDriver([r],{query:"conductor-xyz"}),[r]);
+  assert.deepEqual(filterRoutesByDriver([r],{assignment:"ASSIGNED"}),[r]);
 });
