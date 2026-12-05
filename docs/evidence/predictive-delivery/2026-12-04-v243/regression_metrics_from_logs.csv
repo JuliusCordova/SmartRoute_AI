@@ -1,0 +1,13 @@
+target,split,model,rows,mae_min,rmse_min,bias_min,within_5min,p90_abs_error_min,interval_radius_min,interval_coverage
+completion_remaining_min,in_distribution,rule,72124,13.066075,20.627622,10.128899,0.446994,37.298453,39.489886,0.911056
+completion_remaining_min,reserved_breakdown,rule,17149,15.319413,19.938208,6.283482,0.273894,33.821871,39.489886,0.951717
+completion_remaining_min,in_distribution,random_forest,72124,4.182745,5.849439,-0.607395,0.699753,9.812655,9.830093,0.900380
+completion_remaining_min,reserved_breakdown,random_forest,17149,12.764592,16.809364,-9.893671,0.333722,29.573371,9.830093,0.508076
+completion_remaining_min,in_distribution,xgboost,72124,4.175749,5.841334,-0.751633,0.701861,9.788913,9.818495,0.900796
+completion_remaining_min,reserved_breakdown,xgboost,17149,13.463733,17.468550,-10.750728,0.314771,30.200329,9.818495,0.477346
+service_duration_min,in_distribution,rule,64065,2.359098,3.890299,0.037175,0.892359,5.195029,5.149746,0.898338
+service_duration_min,reserved_breakdown,rule,16334,1.657118,2.243303,-0.106822,0.957267,3.687344,5.149746,0.961797
+service_duration_min,in_distribution,random_forest,64065,1.777179,2.437292,-0.049057,0.960821,3.626235,3.589073,0.897385
+service_duration_min,reserved_breakdown,random_forest,16334,1.551268,1.973116,0.463668,0.981695,3.037645,3.589073,0.929717
+service_duration_min,in_distribution,xgboost,64065,1.771729,2.434452,-0.078354,0.962398,3.598112,3.586009,0.899024
+service_duration_min,reserved_breakdown,xgboost,16334,1.519833,1.935950,0.391729,0.985001,3.032652,3.586009,0.933084

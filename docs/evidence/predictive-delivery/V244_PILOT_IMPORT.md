@@ -1,0 +1,7 @@
+# V2.4.4 — Pilot template import (prepared, not executed)
+Existing seed script stores explicitly tagged synthetic historical routes in Firestore routes collection. It selected favorable estimated optimization scenarios, not an unbiased sample. Export only that batch (expected 100 routes per seed script, actual count must be verified). Other pilot routes excluded unless separately validated synthetic. No writes. No driver IDs, order IDs or address labels exported; coordinates originate from synthetic points and depot coordinates, review before sharing. Stored optimized_seconds is aggregate and does not establish per-leg time; initial adapter uses straight-line distance / 22 km/h, min 1 minute. No actual road geometry or actual delivery time claimed. Planned service defaults to 2 minutes. Later use cached ORS leg durations and geometry.
+Run from authorized Cloud Shell with existing ADC and read access; do not add credentials to GitHub. Install google-cloud-firestore in a separate environment if absent.
+```sh
+python experiments/predictive_delivery/export_pilot_templates.py --out /tmp/smartroute-pilot-templates.json
+```
+Review output count and sanitized file before transfer to a controlled experiment. No automatic upload or training on pilot yet. Simulator accepts --routes path. CI currently still uses invented fixtures. Compare new template results as a separate synthetic domain, with independent grouped split, not real validation.
