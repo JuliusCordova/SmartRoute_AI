@@ -1,0 +1,10 @@
+feature,mean_abs_shap
+remaining_due_min,1.903009
+planned_remaining_min,0.823546
+distance_remaining_km,0.541383
+stops_remaining,0.461207
+recent_speed_kmh,0.217388
+gps_age_min,0.183410
+delay_at_last_stop_min,0.174330
+elapsed_min,0.157812
+mean_service_min,0.085500
