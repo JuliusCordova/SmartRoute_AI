@@ -26,7 +26,7 @@ jobs:
       run:
         working-directory: experiments/predictive_delivery
     env:
-      RUNS: ${{ inputs.runs || '1000' }}
+      RUNS: ${{ inputs.runs || '10000' }}
       OMP_NUM_THREADS: '2'
       OPENBLAS_NUM_THREADS: '2'
     steps:
