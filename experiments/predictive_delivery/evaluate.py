@@ -31,6 +31,11 @@ def split(df):
 def baseline(df):
     eta = df.distance_remaining_km / df.recent_speed_kmh.clip(lower=5) * 60
     eta += df.stops_remaining * df.mean_service_min
+    # Include target service; discount observed elapsed service on active stop.
+    target = df.get("target_planned_service_min", 2.)
+    elapsed = df.get("current_service_elapsed_min", 0.)
+    active = df.get("service_in_progress", 0.)
+    eta += target - np.minimum(elapsed, target) * active * (df.stops_remaining == 0)
     return 1 / (1 + np.exp(-np.clip((eta-df.remaining_due_min)/8, -50, 50)))
 
 
@@ -99,6 +104,8 @@ def tree_shap_values(model, sample):
 
 
 def evaluate(df, model_dir=None, report_dir=None):
+    if "target_version" not in df or not df.target_version.eq("completion_v1").all():
+        raise ValueError("Expected completion_v1 dataset; regenerate legacy arrival labels")
     train, cal, normal, holdout = split(df)
     for name, part in (("train", train), ("calibration", cal)):
         if part.delivery_late.nunique() < 2:
@@ -134,10 +141,10 @@ def evaluate(df, model_dir=None, report_dir=None):
         model_dir.mkdir(parents=True, exist_ok=True)
         for name, model in models.items():
             joblib.dump({"model": model, "calibrator": calibrators[name],
-                         "features": FEATURES, "synthetic_only": True},
+                         "features": FEATURES, "synthetic_only": True, "target_version": "completion_v1"},
                         model_dir / (name + ".joblib"))
         joblib.dump({"model": models["xgboost"], "fusion": fusion,
-                     "features": FEATURES, "synthetic_only": True,
+                     "features": FEATURES, "synthetic_only": True, "target_version": "completion_v1",
                      "thresholds": thresholds["hybrid"]}, model_dir/"hybrid.joblib")
     rows, budget_rows = [], []
     for label, part in [("in_distribution",normal),("reserved_breakdown",holdout)]:

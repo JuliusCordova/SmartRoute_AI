@@ -10,8 +10,8 @@ def test_reproducible_and_labels():
     b = simulate_run(r, "a", "normal", np.random.default_rng(42))
     assert a == b
     for row in a[1]:
-        assert row["minute"] < row["arrival_min"]
-        assert row["delivery_late"] == int(row["arrival_min"] > row["due_min"])
+        assert row["minute"] < row["completion_min"]
+        assert row["delivery_late"] == int(row["completion_min"] > row["due_min"])
         assert all(np.isfinite(row[k]) for k in FEATURES)
 
 
@@ -19,9 +19,9 @@ def test_all_scenarios_and_gps_gap():
     routes = fixtures()
     validate(routes)
     for scenario in SCENARIOS:
-        gps, samples = simulate_run(routes[0], "a", scenario, np.random.default_rng(7))
+        gps, samples, orders = simulate_run(routes[0], "a", scenario, np.random.default_rng(7))
         assert gps and samples
-        assert all(x["data_origin"] == "synthetic" for x in gps + samples)
+        assert all(x["data_origin"] == "synthetic" for x in gps + samples + orders)
         assert all((b["minute"] - a["minute"]) == .5 for a,b in zip(gps,gps[1:]))
         if scenario == "gps_loss":
             assert any(x["gps_missing"] for x in gps)
@@ -38,7 +38,7 @@ def test_group_split_and_feature_allowlist():
     assert not set(cal.template_id) & set(test.template_id)
     assert set(holdout.scenario) == {"breakdown"}
     assert "breakdown" not in set(train.scenario) | set(cal.scenario)
-    assert not {"scenario","delivery_late","arrival_min","due_min","order_id","template_id"} & set(FEATURES)
+    assert not {"scenario","delivery_late","arrival_min","completion_min","due_min","delivery_completed_at","order_id","template_id"} & set(FEATURES)
     assert baseline(test).between(0,1).all()
 
 
@@ -73,3 +73,27 @@ def test_native_tree_shap_additivity():
     values = tree_shap_values(model,x)
     assert values.shape == x.shape
     assert np.isfinite(values).all()
+
+
+def test_order_lifecycle_and_completion_labels():
+    gps, samples, orders = simulate_run(fixtures()[0], "life", "unavailable_customer", np.random.default_rng(9))
+    assert len(orders) == 5
+    by_id = {o["order_id"]:o for o in orders}
+    assert len(by_id) == len(orders)
+    for o in orders:
+        assert o["assigned_at"] <= o["delivery_started_at"] < o["delivery_completed_at"]
+        assert o["planned_start_at"] < o["planned_end_at"] < o["due_at"]
+        assert abs((o["delivery_completed_at"]-o["delivery_started_at"]).total_seconds()-o["delivery_duration_sec"]) < 1e-5
+        assert o["delivery_late"] == int(o["delivery_completed_at"] > o["due_at"])
+        assert abs(o["delay_sec"]-max(0,(o["delivery_completed_at"]-o["due_at"]).total_seconds())) < 1e-5
+    assert any(s["arrival_min"] <= s["minute"] < s["completion_min"] for s in samples)
+    for s in samples:
+        o = by_id[s["order_id"]]
+        assert s["snapshot_at"] < o["delivery_completed_at"]
+        assert s["delivery_late"] == o["delivery_late"]
+        assert s["target_version"] == "completion_v1"
+        assert s["current_service_elapsed_min"] >= 0
+        if not s["service_in_progress"]:
+            assert s["current_service_elapsed_min"] == 0
+    for a,b in zip(orders,orders[1:]):
+        assert a["delivery_completed_at"] <= b["delivery_started_at"]

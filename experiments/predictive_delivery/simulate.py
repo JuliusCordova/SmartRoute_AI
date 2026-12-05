@@ -10,7 +10,8 @@ SCENARIOS = ("normal", "moderate_traffic", "severe_traffic", "unavailable_custom
 STEP = 0.5
 FEATURES = ["remaining_due_min", "distance_remaining_km", "recent_speed_kmh",
             "gps_age_min", "stops_remaining", "elapsed_min", "planned_remaining_min",
-            "delay_at_last_stop_min", "mean_service_min"]
+            "delay_at_last_stop_min", "mean_service_min",
+            "service_in_progress", "current_service_elapsed_min", "target_planned_service_min"]
 
 
 def distance(a, b):
@@ -51,6 +52,8 @@ def validate(routes):
             raise ValueError("Need >=2 stops")
         for stop in r["stops"]:
             point(stop)
+            if not np.isfinite(float(stop.get("planned_service_minutes", 2))) or float(stop.get("planned_service_minutes", 2)) <= 0:
+                raise ValueError("Invalid planned service duration")
             if not np.isfinite(float(stop["planned_minutes"])) or float(stop["planned_minutes"]) <= 0:
                 raise ValueError("Invalid planned duration")
 
@@ -59,8 +62,10 @@ def simulate_run(route, run_id, scenario, rng):
     stops = route["stops"]
     points = [point(route["start"])] + [point(s) for s in stops]
     planned = np.array([float(s["planned_minutes"]) for s in stops])
-    planned_arrivals = np.cumsum(planned + 2) - 2
-    due = planned_arrivals + rng.uniform(3, 25, len(stops))
+    planned_service = np.array([float(s.get("planned_service_minutes", 2)) for s in stops])
+    planned_ends = np.cumsum(planned + planned_service)
+    planned_arrivals = planned_ends - planned_service
+    due = planned_ends + rng.uniform(3, 25, len(stops))
     legs = np.array([distance(a, b) for a, b in zip(points, points[1:])])
     traffic = {"moderate_traffic": 1.35, "severe_traffic": 1.9,
                "detour": 1.5, "accumulated_delay": 1.25}.get(scenario, 1.)
@@ -75,6 +80,20 @@ def simulate_run(route, run_id, scenario, rng):
     # Arrivals are future truth; used for trajectory generation and labels, never features.
     arrivals = np.cumsum(durations + service) - service
     departures = arrivals + service
+    # Fixed synthetic calendar anchor; route runs are independent counterfactuals.
+    # Minute offsets are converted to absolute UTC timestamps in output.
+    anchor = pd.Timestamp("2026-12-01T08:00:00", tz="America/Lima").tz_convert("UTC")
+    def stamp(minute):
+        return anchor + pd.to_timedelta(float(minute), unit="min")
+    orders = [dict(run_id=run_id, template_id=route["route_id"], order_id=f"{run_id}-{j}",
+                   scenario=scenario, data_origin="synthetic", target_version="completion_v1",
+                   route_started_at=anchor, assigned_at=anchor,
+                   planned_start_at=stamp(planned_arrivals[j]), planned_end_at=stamp(planned_ends[j]),
+                   delivery_started_at=stamp(arrivals[j]), delivery_completed_at=stamp(departures[j]),
+                   due_at=stamp(due[j]), delivery_duration_sec=float(service[j]*60),
+                   delay_sec=float(max(0, departures[j]-due[j])*60),
+                   delivery_status="COMPLETED", delivery_late=int(departures[j]>due[j]))
+              for j in range(len(stops))]
     gps, snapshots = [], []
     observed = []
     last = points[0]
@@ -93,7 +112,7 @@ def simulate_run(route, run_id, scenario, rng):
             last_t = t
             observed.append((t, position))
         gps.append(dict(run_id=run_id, template_id=route["route_id"], scenario=scenario,
-                        data_origin="synthetic", minute=t, lat=None if missing else position[0],
+                        data_origin="synthetic", minute=t, observed_at=stamp(t), lat=None if missing else position[0],
                         lon=None if missing else position[1], gps_missing=missing))
         if tick % 10:
             continue
@@ -102,20 +121,29 @@ def simulate_run(route, run_id, scenario, rng):
         if len(recent) >= 2:
             speed = sum(distance(a[1],b[1]) for a,b in zip(recent,recent[1:])) / (recent[-1][0]-recent[0][0])*60
         for j in range(k, len(stops)):
-            if t >= arrivals[j]:
-                continue
-            remaining = distance(last, points[k+1]) + float(legs[k+1:j+1].sum())
+            # Service start is an observed operational event, independent of GPS.
+            # Current delivery remains eligible until completion, not merely arrival.
+            in_service = t >= arrivals[k]
+            service_elapsed = t-arrivals[k] if in_service else 0.
+            remaining = (0. if in_service else distance(last, points[k+1])) + float(legs[k+1:j+1].sum())
+            travel_left = 0. if in_service else planned[k]
+            current_service_left = max(0., planned_service[k]-service_elapsed)
+            plan_left = travel_left + current_service_left + float((planned[k+1:j+1]+planned_service[k+1:j+1]).sum())
             snapshots.append(dict(run_id=run_id, template_id=route["route_id"], scenario=scenario,
-                                  data_origin="synthetic", order_id=f"{run_id}-{j}", minute=t,
+                                  data_origin="synthetic", target_version="completion_v1", order_id=f"{run_id}-{j}", minute=t, snapshot_at=stamp(t),
                                   remaining_due_min=float(due[j]-t), distance_remaining_km=remaining,
                                   recent_speed_kmh=speed, gps_age_min=t-last_t,
                                   stops_remaining=j-k, elapsed_min=t,
-                                  planned_remaining_min=float(planned[k:j+1].sum()+2*(j-k)),
-                                  delay_at_last_stop_min=float(arrivals[k-1]-planned_arrivals[k-1]) if k else 0.,
+                                  planned_remaining_min=float(plan_left),
+                                  delay_at_last_stop_min=float(departures[k-1]-planned_ends[k-1]) if k else 0.,
                                   mean_service_min=float(service[:k].mean()) if k else 2.,
+                                  service_in_progress=int(in_service),
+                                  current_service_elapsed_min=float(service_elapsed),
+                                  target_planned_service_min=float(planned_service[j]),
                                   due_min=float(due[j]), arrival_min=float(arrivals[j]),
-                                  delivery_late=int(arrivals[j]>due[j])))
-    return gps, snapshots
+                                  completion_min=float(departures[j]),
+                                  delivery_late=int(departures[j]>due[j])))
+    return gps, snapshots, orders
 
 
 def main():
@@ -138,8 +166,8 @@ def main():
         for i in range(args.runs):
             route = routes[i % len(routes)]
             scenario = SCENARIOS[int(rng.integers(len(SCENARIOS)))]
-            gps, snapshots = simulate_run(route, f"run-{i:06}", scenario, rng)
-            for name, rows in (("gps", gps), ("snapshots", snapshots)):
+            gps, snapshots, orders = simulate_run(route, f"run-{i:06}", scenario, rng)
+            for name, rows in (("gps", gps), ("snapshots", snapshots), ("orders", orders)):
                 if not rows:
                     continue
                 table = pa.Table.from_pandas(pd.DataFrame(rows), preserve_index=False)
