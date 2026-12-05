@@ -40,3 +40,24 @@ def test_group_split_and_feature_allowlist():
     assert "breakdown" not in set(train.scenario) | set(cal.scenario)
     assert not {"scenario","delivery_late","arrival_min","due_min","order_id","template_id"} & set(FEATURES)
     assert baseline(test).between(0,1).all()
+
+
+def test_budget_threshold_and_early_alert_metrics():
+    from evaluate import budget_threshold, order_metrics
+    df = pd.DataFrame({"order_id":["a","a","b","c"],"minute":[0,15,0,15],
+                       "due_min":[10,10,10,10],"delivery_late":[1,1,0,1]})
+    score = np.array([.8,.9,.2,.95])
+    threshold = budget_threshold(df,score,1/3)
+    assert order_metrics(df,score,threshold)["order_alert_rate"] <= 1/3
+    m = order_metrics(df,score,.7)
+    assert m["early_order_recall"] == .5
+    assert m["early_mean_lead_all_late"] == 5
+    assert m["false_alert_rate"] == 0
+
+
+def test_hybrid_uses_only_current_features():
+    from evaluate import hybrid_inputs
+    df = pd.DataFrame({"distance_remaining_km":[1.],"recent_speed_kmh":[20.],
+                       "stops_remaining":[0],"mean_service_min":[2.],
+                       "remaining_due_min":[10.],"gps_age_min":[0.]})
+    assert hybrid_inputs(df,np.array([.4])).shape == (1,4)

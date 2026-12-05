@@ -31,3 +31,7 @@ Grouped split by original template route, not by run or GPS event. Train, calibr
 - V3.0: Gemini explains, OR-Tools reoptimizes, human approves. No automatic mutations in this experiment.
 
 Academic statement: demonstrates technical feasibility with synthetic data; real predictive validity requires real telemetry and independent validation.
+
+
+## V2.4.1 — Hybrid experiment
+Fusion logistic model combines raw XGBoost logit, ETA score logit, GPS age and recent speed; fitted on the existing calibration groups only. It is a candidate, not assumed superior. Alert thresholds chosen on calibration using maximum score per order for target budgets 20/30/40/50%; realized test budgets can differ. No test-set threshold fitting. Compare early recall, false alerts among on-time orders, precision and lead time (including missed late orders as zero in mean). SHAP explains raw XGBoost margins, not calibrated probability or hybrid causal effects. Fusion calibration and threshold fitting share groups, so another independent validation set is desirable before promotion. Existing test set is reused for exploratory iteration; final confirmation needs new templates. No deployment.

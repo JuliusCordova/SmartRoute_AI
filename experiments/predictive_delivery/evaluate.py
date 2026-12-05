@@ -54,7 +54,39 @@ def metrics(df, score, threshold=.7):
                 median_lead_min=float(lead.median()) if len(lead) else np.nan)
 
 
-def evaluate(df, model_dir=None):
+def order_metrics(df, score, threshold):
+    a = df[["order_id", "minute", "due_min", "delivery_late"]].copy()
+    a["alert"] = np.asarray(score) >= threshold
+    a["early"] = a.alert & (a.minute < a.due_min)
+    orders = a.groupby("order_id").agg(late=("delivery_late","first"),
+                                      alerted=("alert","any"), early=("early","any"))
+    late = orders.late.astype(bool)
+    early = a[a.early & a.delivery_late.eq(1)]
+    lead = (early.due_min - early.minute).groupby(early.order_id).max()
+    return dict(order_alert_rate=float(orders.alerted.mean()),
+                order_precision=float(late[orders.alerted].mean()) if orders.alerted.any() else 0.,
+                early_order_recall=float(orders.early[late].mean()) if late.any() else np.nan,
+                false_alert_rate=float(orders.alerted[~late].mean()) if (~late).any() else np.nan,
+                early_median_lead_min=float(lead.median()) if len(lead) else np.nan,
+                early_mean_lead_all_late=float(lead.sum()/late.sum()) if late.any() else np.nan)
+
+
+def budget_threshold(df, score, budget):
+    # Select using calibration data only. Ties are conservative.
+    peaks = pd.DataFrame({"order_id":df.order_id.to_numpy(), "score":np.asarray(score)}).groupby("order_id").score.max()
+    if not 0 < budget < 1:
+        raise ValueError("budget must be between zero and one")
+    allowed = int(np.floor(len(peaks)*budget))
+    ranked = np.sort(peaks.to_numpy())[::-1]
+    return float(np.nextafter(ranked[allowed], np.inf))
+
+
+def hybrid_inputs(df, xgb_raw):
+    return np.column_stack([logit(xgb_raw).ravel(), logit(baseline(df)).ravel(),
+                            df.gps_age_min.to_numpy(), df.recent_speed_kmh.to_numpy()])
+
+
+def evaluate(df, model_dir=None, report_dir=None):
     train, cal, normal, holdout = split(df)
     for name, part in (("train", train), ("calibration", cal)):
         if part.delivery_late.nunique() < 2:
@@ -69,6 +101,22 @@ def evaluate(df, model_dir=None):
         model.fit(train[FEATURES], train.delivery_late)
     calibrators = {name: LogisticRegression().fit(logit(m.predict_proba(cal[FEATURES])[:,1]), cal.delivery_late)
                    for name,m in models.items()}
+    # Fit fusion on calibration groups only; never fit on test or breakdown.
+    fusion = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+    fusion.fit(hybrid_inputs(cal, models["xgboost"].predict_proba(cal[FEATURES])[:,1]), cal.delivery_late)
+
+    def predict(data):
+        scores = {"eta_rule": baseline(data)}
+        for name,m in models.items():
+            scores[name] = calibrators[name].predict_proba(logit(m.predict_proba(data[FEATURES])[:,1]))[:,1]
+        scores["hybrid"] = fusion.predict_proba(hybrid_inputs(
+            data, models["xgboost"].predict_proba(data[FEATURES])[:,1]))[:,1]
+        return scores
+
+    cal_scores = predict(cal)
+    thresholds = {name: {budget: budget_threshold(cal, score, budget)
+                         for budget in (.2,.3,.4,.5)}
+                  for name,score in cal_scores.items()}
     if model_dir is not None:
         import joblib
         model_dir.mkdir(parents=True, exist_ok=True)
@@ -76,17 +124,28 @@ def evaluate(df, model_dir=None):
             joblib.dump({"model": model, "calibrator": calibrators[name],
                          "features": FEATURES, "synthetic_only": True},
                         model_dir / (name + ".joblib"))
-    rows = []
+        joblib.dump({"model": models["xgboost"], "fusion": fusion,
+                     "features": FEATURES, "synthetic_only": True,
+                     "thresholds": thresholds["hybrid"]}, model_dir/"hybrid.joblib")
+    rows, budget_rows = [], []
     for label, part in [("in_distribution",normal),("reserved_breakdown",holdout)]:
         if part.empty:
             continue
         groups = [(label,part)] + [(label+"/"+s,g) for s,g in part.groupby("scenario")]
         for group, data in groups:
-            scores = {"eta_rule": baseline(data)}
-            for name,m in models.items():
-                scores[name] = calibrators[name].predict_proba(logit(m.predict_proba(data[FEATURES])[:,1]))[:,1]
+            scores = predict(data)
             for name, score in scores.items():
                 rows.append(dict(split=group, model=name, **metrics(data, score)))
+                for budget, threshold in thresholds[name].items():
+                    budget_rows.append(dict(split=group, model=name, target_budget=budget,
+                                            threshold=threshold, **order_metrics(data,score,threshold)))
+    if report_dir is not None:
+        pd.DataFrame(budget_rows).to_csv(report_dir/"alert_budget.csv", index=False)
+        import shap
+        sample = normal[FEATURES].sample(n=min(1000,len(normal)), random_state=42)
+        values = shap.TreeExplainer(models["xgboost"])(sample).values
+        pd.DataFrame({"feature":FEATURES,"mean_abs_shap":np.abs(values).mean(axis=0)}).sort_values(
+            "mean_abs_shap",ascending=False).to_csv(report_dir/"shap_importance.csv",index=False)
     return pd.DataFrame(rows)
 
 
@@ -96,9 +155,14 @@ def main():
     p.add_argument("--out", type=Path, default=Path("results"))
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    results = evaluate(pd.read_parquet(args.data/"snapshots.parquet"), args.out/"models")
+    results = evaluate(pd.read_parquet(args.data/"snapshots.parquet"), args.out/"models", args.out)
     results.to_csv(args.out/"metrics.csv", index=False)
     print(results.to_string(index=False))
+    budgets = pd.read_csv(args.out/"alert_budget.csv")
+    print("ORDER ALERT BUDGETS (thresholds learned on calibration)")
+    print(budgets[budgets.split.isin(["in_distribution","reserved_breakdown"])].to_string(index=False))
+    print("XGBOOST SHAP (raw model margin)")
+    print(pd.read_csv(args.out/"shap_importance.csv").to_string(index=False))
 
 
 if __name__ == "__main__":
