@@ -41,7 +41,7 @@ jobs:
       - name: Unit tests
         run: python -m pytest -q --junitxml=pytest.xml
       - name: Generate isolated synthetic data
-        run: python simulate.py --runs "$RUNS" --seed 42 --out data
+        run: python simulate.py --runs "$RUNS" --seed 42 --routes datasets/pilot-templates-v244.json --out data
       - name: Train and evaluate
         run: python evaluate.py --data data --out results
       - name: Train temporal regression
