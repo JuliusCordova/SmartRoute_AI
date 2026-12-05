@@ -97,3 +97,18 @@ def test_order_lifecycle_and_completion_labels():
             assert s["current_service_elapsed_min"] == 0
     for a,b in zip(orders,orders[1:]):
         assert a["delivery_completed_at"] <= b["delivery_started_at"]
+
+
+def test_temporal_regression_targets():
+    from regress import prepare, rule, errors, weights
+    _, samples, _ = simulate_run(fixtures()[0], "reg", "unavailable_customer", np.random.default_rng(9))
+    df=pd.DataFrame(samples)
+    ds,y=prepare(df,"completion_remaining_min")
+    assert (y>0).all()
+    assert (rule(ds,"completion_remaining_min")>=0).all()
+    before,duration=prepare(df,"service_duration_min")
+    assert (before.minute<before.arrival_min).all()
+    assert (duration>0).all()
+    assert np.allclose(before.assign(w=weights(before)).groupby("order_id").w.sum(),1)
+    assert errors(y,y)["mae_min"]==0
+    assert not {"arrival_min","completion_min","delivery_late"} & set(FEATURES)

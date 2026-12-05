@@ -44,6 +44,8 @@ jobs:
         run: python simulate.py --runs "$RUNS" --seed 42 --out data
       - name: Train and evaluate
         run: python evaluate.py --data data --out results
+      - name: Train temporal regression
+        run: python regress.py --data data --out results
       - name: Notebook execution
         run: jupyter nbconvert --to notebook --execute benchmark.ipynb --output executed.ipynb --output-dir results --ExecutePreprocessor.timeout=1800
       - name: Report metrics
