@@ -1,0 +1,3902 @@
+[
+  {
+    "route_id": "pilot-synthetic-03daf4c05de001f4",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.07014,
+        "lon": -77.02963,
+        "planned_minutes": 9.404208690816638,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08692,
+        "lon": -77.02716,
+        "planned_minutes": 5.141367515550225,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09391,
+        "lon": -77.02388,
+        "planned_minutes": 2.3323779135063196,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09588,
+        "lon": -77.03495,
+        "planned_minutes": 3.336641254678156,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08208,
+        "lon": -77.037,
+        "planned_minutes": 4.229083173176793,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-07d607b59374b7fd",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.0961,
+        "lon": -77.02326,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08886,
+        "lon": -77.02597,
+        "planned_minutes": 2.3381364639489726,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08689,
+        "lon": -77.02751,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09001,
+        "lon": -77.01232,
+        "planned_minutes": 4.602892783895624,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09387,
+        "lon": -77.00978,
+        "planned_minutes": 1.3920243953501685,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-086daa8821f284e3",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09984,
+        "lon": -77.03662,
+        "planned_minutes": 4.610156186568776,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.096,
+        "lon": -77.03632,
+        "planned_minutes": 1.1679601500695231,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09011,
+        "lon": -77.02839,
+        "planned_minutes": 2.953067325914515,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09237,
+        "lon": -77.02557,
+        "planned_minutes": 1.0812484891874656,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09472,
+        "lon": -77.01549,
+        "planned_minutes": 3.072945469454099,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-099ae20d05400470",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.174,
+        "lon": -77.03382,
+        "planned_minutes": 1.9985870617235393,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09615,
+        "lon": -77.02539,
+        "planned_minutes": 23.741678056357753,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09461,
+        "lon": -77.02014,
+        "planned_minutes": 1.6253767197371345,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10749,
+        "lon": -77.01473,
+        "planned_minutes": 4.222767426876054,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10273,
+        "lon": -77.02706,
+        "planned_minutes": 3.9308428689143344,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-0abb9a5972b952fd",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09628,
+        "lon": -77.01757,
+        "planned_minutes": 1.1487458988529966,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10305,
+        "lon": -77.01921,
+        "planned_minutes": 2.109967353354004,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10519,
+        "lon": -77.03704,
+        "planned_minutes": 5.326842478575519,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08655,
+        "lon": -77.03055,
+        "planned_minutes": 5.971603886228562,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09742,
+        "lon": -77.02445,
+        "planned_minutes": 3.7602818785313152,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-0cdcdde394c963e1",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.02461,
+        "lon": -77.04212,
+        "planned_minutes": 5.277058308595882,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09157,
+        "lon": -77.02958,
+        "planned_minutes": 20.64498466818089,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09701,
+        "lon": -77.03783,
+        "planned_minutes": 2.9507912937456613,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07664,
+        "lon": -77.03313,
+        "planned_minutes": 6.332932487213131,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07316,
+        "lon": -77.03207,
+        "planned_minutes": 1.101210655355263,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-0d553d4e70d08b5b",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.17007,
+        "lon": -77.02801,
+        "planned_minutes": 1.8939347168599394,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09203,
+        "lon": -77.01596,
+        "planned_minutes": 23.935483555244023,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09861,
+        "lon": -77.02819,
+        "planned_minutes": 4.1394850014275235,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11669,
+        "lon": -77.0426,
+        "planned_minutes": 6.951580643151697,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16171,
+        "lon": -77.03916,
+        "planned_minutes": 13.691386978841948,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-169cefe50dd883b7",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.17035,
+        "lon": -77.04019,
+        "planned_minutes": 2.096402508707414,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10297,
+        "lon": -77.02984,
+        "planned_minutes": 20.663593328832345,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09363,
+        "lon": -77.02319,
+        "planned_minutes": 3.451371900374585,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11083,
+        "lon": -76.98743,
+        "planned_minutes": 11.817859364467251,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11965,
+        "lon": -77.01822,
+        "planned_minutes": 9.51371374012915,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-1914ffc3743d4f07",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09932,
+        "lon": -77.01857,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.105,
+        "lon": -77.01444,
+        "planned_minutes": 2.1135716665740487,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10647,
+        "lon": -77.0115,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09874,
+        "lon": -77.01642,
+        "planned_minutes": 2.7611903672171416,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09495,
+        "lon": -77.02671,
+        "planned_minutes": 3.260662974379203,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-19f98e0419e93e98",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.03264,
+        "lon": -77.06365,
+        "planned_minutes": 9.448978819321221,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09099,
+        "lon": -77.02643,
+        "planned_minutes": 20.857239862250914,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09855,
+        "lon": -77.03436,
+        "planned_minutes": 3.284310527200411,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09505,
+        "lon": -77.03665,
+        "planned_minutes": 1.2600873774514212,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07685,
+        "lon": -77.03154,
+        "planned_minutes": 5.7237909686754795,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-1cdb5cbdc15c1d9f",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.10019,
+        "lon": -77.02185,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.091,
+        "lon": -77.03851,
+        "planned_minutes": 5.672217946197669,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08927,
+        "lon": -77.03068,
+        "planned_minutes": 2.380484922552599,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08949,
+        "lon": -77.02967,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09445,
+        "lon": -77.02979,
+        "planned_minutes": 1.5046535922072617,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-1edd7b036d4dd980",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.06896,
+        "lon": -76.98988,
+        "planned_minutes": 15.52672718948185,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07471,
+        "lon": -77.00457,
+        "planned_minutes": 4.69264345726976,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07122,
+        "lon": -77.01021,
+        "planned_minutes": 1.9793683672659952,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06358,
+        "lon": -77.01704,
+        "planned_minutes": 3.0775584500227,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.03543,
+        "lon": -77.04785,
+        "planned_minutes": 12.505046804197567,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-216bb9e4d54b5d10",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09909,
+        "lon": -77.02072,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08318,
+        "lon": -77.03822,
+        "planned_minutes": 7.085968970417799,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08734,
+        "lon": -77.03408,
+        "planned_minutes": 1.7603969099253032,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09463,
+        "lon": -77.03791,
+        "planned_minutes": 2.485537450980993,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09572,
+        "lon": -77.03205,
+        "planned_minutes": 1.7688923297340045,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-2a63c4f61c9260bc",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09959,
+        "lon": -77.01735,
+        "planned_minutes": 1.3458935637522338,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09608,
+        "lon": -77.01792,
+        "planned_minutes": 1.0778231176937656,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09702,
+        "lon": -77.02825,
+        "planned_minutes": 3.076487836791918,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09453,
+        "lon": -77.03852,
+        "planned_minutes": 3.1376751629732142,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09105,
+        "lon": -77.02715,
+        "planned_minutes": 3.532989804458336,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-2efa667c3530037a",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.08038,
+        "lon": -77.03082,
+        "planned_minutes": 12.480764043117858,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08883,
+        "lon": -77.04134,
+        "planned_minutes": 4.037351395604082,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08998,
+        "lon": -77.04156,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09859,
+        "lon": -77.03585,
+        "planned_minutes": 3.1121443895244822,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06609,
+        "lon": -76.99195,
+        "planned_minutes": 16.328351061203136,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-30c74362f39f3419",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.08888,
+        "lon": -77.0347,
+        "planned_minutes": 15.062277582134225,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09156,
+        "lon": -77.02442,
+        "planned_minutes": 3.1549941690563226,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06838,
+        "lon": -76.997,
+        "planned_minutes": 10.748772953681877,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.04304,
+        "lon": -77.02841,
+        "planned_minutes": 12.076105199430124,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.03319,
+        "lon": -77.04232,
+        "planned_minutes": 5.093604449400251,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-30f86472f040da6d",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.16894,
+        "lon": -77.02874,
+        "planned_minutes": 1.567379939675944,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0946,
+        "lon": -77.0225,
+        "planned_minutes": 22.62106175645745,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09356,
+        "lon": -77.02171,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10061,
+        "lon": -77.03269,
+        "planned_minutes": 3.8952667906216996,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16384,
+        "lon": -77.04072,
+        "planned_minutes": 19.323209846315137,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-33ad7c4981e4cc9d",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.17231,
+        "lon": -77.02934,
+        "planned_minutes": 1.9871377918561766,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09886,
+        "lon": -77.03054,
+        "planned_minutes": 22.278222324828974,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0959,
+        "lon": -77.02913,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.12172,
+        "lon": -77.00925,
+        "planned_minutes": 9.801541333211473,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16346,
+        "lon": -77.03134,
+        "planned_minutes": 14.252780944389809,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-3649a9d01424c150",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09469,
+        "lon": -77.02515,
+        "planned_minutes": 1.40626676332696,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09198,
+        "lon": -77.02466,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.1059,
+        "lon": -77.02789,
+        "planned_minutes": 4.328855433578004,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09383,
+        "lon": -77.03354,
+        "planned_minutes": 4.025691341630512,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09088,
+        "lon": -77.01739,
+        "planned_minutes": 4.871998589168699,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-37c3555df1d5b509",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.08686,
+        "lon": -77.02861,
+        "planned_minutes": 14.482290385129197,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07677,
+        "lon": -76.99905,
+        "planned_minutes": 9.284749714755288,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07223,
+        "lon": -76.98933,
+        "planned_minutes": 3.1945188159516467,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.03517,
+        "lon": -77.06333,
+        "planned_minutes": 24.656492903406797,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.03479,
+        "lon": -77.04399,
+        "planned_minutes": 5.737531664805436,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-37f04346fc6ebbe9",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.0991,
+        "lon": -77.0312,
+        "planned_minutes": 2.988078018707152,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09505,
+        "lon": -77.02912,
+        "planned_minutes": 1.3744253781801943,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09155,
+        "lon": -77.01624,
+        "planned_minutes": 3.9641920013440344,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10061,
+        "lon": -77.00445,
+        "planned_minutes": 4.446729770599137,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10044,
+        "lon": -77.01723,
+        "planned_minutes": 3.790059186250542,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-3c1568da565592cb",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.09616,
+        "lon": -77.02821,
+        "planned_minutes": 17.303504236012973,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08957,
+        "lon": -77.03152,
+        "planned_minutes": 2.2265896705779404,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06631,
+        "lon": -77.01494,
+        "planned_minutes": 8.598547042445503,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.02928,
+        "lon": -77.05142,
+        "planned_minutes": 15.593812957510025,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.02855,
+        "lon": -77.04277,
+        "planned_minutes": 2.5752383123149762,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-3fda862a278e9d79",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.10725,
+        "lon": -77.04996,
+        "planned_minutes": 18.864146620685936,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11227,
+        "lon": -77.03834,
+        "planned_minutes": 3.7669943598933373,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10464,
+        "lon": -77.00974,
+        "planned_minutes": 8.790536409255896,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10776,
+        "lon": -76.99238,
+        "planned_minutes": 5.233997295123052,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16336,
+        "lon": -77.03844,
+        "planned_minutes": 21.69946808517158,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-447bfc2864ac85df",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.07307,
+        "lon": -77.03736,
+        "planned_minutes": 10.353655119127184,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08218,
+        "lon": -77.032,
+        "planned_minutes": 3.187464932715825,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06857,
+        "lon": -76.98533,
+        "planned_minutes": 14.442576458420204,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07023,
+        "lon": -77.00193,
+        "planned_minutes": 4.948732569319148,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06402,
+        "lon": -77.0174,
+        "planned_minutes": 4.959414815123721,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-48ab0264cc7ebdb8",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.02299,
+        "lon": -77.03972,
+        "planned_minutes": 5.376551863747206,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09042,
+        "lon": -77.02638,
+        "planned_minutes": 20.82898395811156,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09896,
+        "lon": -77.0402,
+        "planned_minutes": 4.848048523867415,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07931,
+        "lon": -77.03023,
+        "planned_minutes": 6.652371920389626,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08077,
+        "lon": -77.0382,
+        "planned_minutes": 2.4046829137506993,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-49d81aa75f1e4077",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.03032,
+        "lon": -77.0359,
+        "planned_minutes": 2.8906674370703653,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.048,
+        "lon": -77.03897,
+        "planned_minutes": 5.438635202192716,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.05086,
+        "lon": -77.03546,
+        "planned_minutes": 1.355019347219376,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07562,
+        "lon": -76.99889,
+        "planned_minutes": 13.191938514805365,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06624,
+        "lon": -77.00473,
+        "planned_minutes": 3.3304447284428904,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-4a4702b77c79c023",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.10273,
+        "lon": -77.01651,
+        "planned_minutes": 2.154798441332267,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10212,
+        "lon": -77.01382,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08825,
+        "lon": -77.02025,
+        "planned_minutes": 4.618361524484422,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10149,
+        "lon": -77.02788,
+        "planned_minutes": 4.608960715380494,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09765,
+        "lon": -77.03421,
+        "planned_minutes": 2.2089717547828007,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-4b795bcf5555b72e",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.09841,
+        "lon": -77.02253,
+        "planned_minutes": 21.190399755951553,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09716,
+        "lon": -77.03145,
+        "planned_minutes": 2.6721349858315575,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10889,
+        "lon": -77.03962,
+        "planned_minutes": 4.304018223797457,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.12083,
+        "lon": -77.04563,
+        "planned_minutes": 4.0358557208758885,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16487,
+        "lon": -77.03516,
+        "planned_minutes": 13.712185225378542,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-51c6d8777f27d18a",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09987,
+        "lon": -77.01566,
+        "planned_minutes": 1.8309028806193381,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09594,
+        "lon": -77.01628,
+        "planned_minutes": 1.2059585695960964,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0937,
+        "lon": -77.01652,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09174,
+        "lon": -77.02964,
+        "planned_minutes": 3.935776443063868,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09583,
+        "lon": -77.03761,
+        "planned_minutes": 2.669172999127838,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-5307a3fb027b4ad1",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09427,
+        "lon": -77.03279,
+        "planned_minutes": 3.5402648644650023,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08747,
+        "lon": -77.03235,
+        "planned_minutes": 2.066378079826822,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09172,
+        "lon": -77.01464,
+        "planned_minutes": 5.407729463839527,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10581,
+        "lon": -77.01473,
+        "planned_minutes": 4.273196073361783,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09798,
+        "lon": -77.01803,
+        "planned_minutes": 2.5683447533028936,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-54d24ac7a80824f3",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09782,
+        "lon": -77.02101,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0927,
+        "lon": -77.01426,
+        "planned_minutes": 2.5332913324481,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08976,
+        "lon": -77.02706,
+        "planned_minutes": 3.8990664178065058,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0863,
+        "lon": -77.02778,
+        "planned_minutes": 1.0708258740606102,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10417,
+        "lon": -77.02759,
+        "planned_minutes": 5.419776525962158,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-54f554c813939a33",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.16849,
+        "lon": -77.02746,
+        "planned_minutes": 1.904960741086587,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.1145,
+        "lon": -77.04622,
+        "planned_minutes": 17.292452065314276,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10222,
+        "lon": -77.03539,
+        "planned_minutes": 4.917522694375666,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10547,
+        "lon": -77.01782,
+        "planned_minutes": 5.302487708362552,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16927,
+        "lon": -77.03512,
+        "planned_minutes": 20.017303799448477,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-57727d659d9de2d7",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.02382,
+        "lon": -77.03365,
+        "planned_minutes": 4.694510440671322,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07292,
+        "lon": -77.03936,
+        "planned_minutes": 14.98670349446323,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07173,
+        "lon": -77.04151,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07594,
+        "lon": -77.03526,
+        "planned_minutes": 2.2507268132077125,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07497,
+        "lon": -77.00627,
+        "planned_minutes": 8.602353881375999,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-597faf966bf9c3d7",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09309,
+        "lon": -77.02076,
+        "planned_minutes": 1.3071344349636789,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09082,
+        "lon": -77.00722,
+        "planned_minutes": 4.073777793857884,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09061,
+        "lon": -77.02152,
+        "planned_minutes": 4.241074155465947,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09381,
+        "lon": -77.02993,
+        "planned_minutes": 2.6761143789809165,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10405,
+        "lon": -77.02626,
+        "planned_minutes": 3.290687606956989,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-63a2dd5f566d5ca3",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.03454,
+        "lon": -77.03601,
+        "planned_minutes": 1.766510599698754,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0824,
+        "lon": -77.03549,
+        "planned_minutes": 14.515452177197327,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09056,
+        "lon": -77.03629,
+        "planned_minutes": 2.4860514100719486,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08124,
+        "lon": -77.00803,
+        "planned_minutes": 8.844195390005815,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06218,
+        "lon": -77.00874,
+        "planned_minutes": 5.784211715382319,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-66f219656bbc2426",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.05334,
+        "lon": -77.03429,
+        "planned_minutes": 4.302231214587912,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06465,
+        "lon": -77.01248,
+        "planned_minutes": 7.32169411202499,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07979,
+        "lon": -77.00803,
+        "planned_minutes": 4.777455000406038,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07142,
+        "lon": -77.03139,
+        "planned_minutes": 7.377995145157896,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07555,
+        "lon": -77.03563,
+        "planned_minutes": 1.7748124566814545,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-6979ad924da29c85",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.09109,
+        "lon": -77.03677,
+        "planned_minutes": 15.769089898257716,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09801,
+        "lon": -77.03632,
+        "planned_minutes": 2.102885635171757,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07197,
+        "lon": -77.00235,
+        "planned_minutes": 12.799955735139884,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.05254,
+        "lon": -77.0295,
+        "planned_minutes": 9.977654025652315,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.05047,
+        "lon": -77.03171,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-698269a703145338",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.17223,
+        "lon": -77.04064,
+        "planned_minutes": 2.5021459126049024,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10386,
+        "lon": -77.01497,
+        "planned_minutes": 22.087147109947487,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09695,
+        "lon": -77.02319,
+        "planned_minutes": 3.214486081225258,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09992,
+        "lon": -77.02655,
+        "planned_minutes": 1.3431483784740164,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11265,
+        "lon": -77.0371,
+        "planned_minutes": 4.969092293949462,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-69c032f9e1c15bb1",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.16799,
+        "lon": -77.03084,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09996,
+        "lon": -77.0262,
+        "planned_minutes": 20.67744944813691,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08929,
+        "lon": -77.02434,
+        "planned_minutes": 3.2825891218685137,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10806,
+        "lon": -77.04057,
+        "planned_minutes": 7.454414197574684,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10639,
+        "lon": -77.04532,
+        "planned_minutes": 1.4967885148233688,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-6c7cc087c9a7e7e4",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09915,
+        "lon": -77.02269,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10181,
+        "lon": -77.02535,
+        "planned_minutes": 1.1282536860450205,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0948,
+        "lon": -77.02011,
+        "planned_minutes": 2.633253698347375,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08643,
+        "lon": -77.02447,
+        "planned_minutes": 2.8486968636491334,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08427,
+        "lon": -77.0396,
+        "planned_minutes": 4.534369661887139,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-6f0fa17de9e38da3",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09131,
+        "lon": -77.02729,
+        "planned_minutes": 2.5600469482983463,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08918,
+        "lon": -77.03425,
+        "planned_minutes": 2.16267670267523,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0945,
+        "lon": -77.03952,
+        "planned_minutes": 2.2462072086710627,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09718,
+        "lon": -77.03639,
+        "planned_minutes": 1.2337353054439528,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09652,
+        "lon": -77.02114,
+        "planned_minutes": 4.5266338222437765,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-71ad9137fed84a39",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09917,
+        "lon": -77.02205,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09724,
+        "lon": -77.03847,
+        "planned_minutes": 4.904173865155228,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09362,
+        "lon": -77.03085,
+        "planned_minutes": 2.5122004182966036,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0982,
+        "lon": -77.00547,
+        "planned_minutes": 7.653335455098411,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10574,
+        "lon": -77.00694,
+        "planned_minutes": 2.327854327539199,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-72d836e6fa7c339f",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.08826,
+        "lon": -77.02806,
+        "planned_minutes": 14.9191262689241,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08681,
+        "lon": -77.02648,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09371,
+        "lon": -77.0244,
+        "planned_minutes": 2.181597929699774,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06142,
+        "lon": -77.01916,
+        "planned_minutes": 9.915193044689026,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.03496,
+        "lon": -77.04134,
+        "planned_minutes": 10.376197155553644,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-73b8e8634c03b30b",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.06652,
+        "lon": -76.99641,
+        "planned_minutes": 13.529874014722884,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09062,
+        "lon": -77.02559,
+        "planned_minutes": 11.32743912261531,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09692,
+        "lon": -77.0337,
+        "planned_minutes": 3.0715477696919997,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07978,
+        "lon": -77.0376,
+        "planned_minutes": 5.3251928275834075,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07646,
+        "lon": -77.03548,
+        "planned_minutes": 1.1870315370285236,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-7684de554bc40b59",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.1055,
+        "lon": -77.00889,
+        "planned_minutes": 20.17462431785153,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10483,
+        "lon": -77.0096,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09742,
+        "lon": -77.03464,
+        "planned_minutes": 7.757723567349608,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11692,
+        "lon": -77.04554,
+        "planned_minutes": 6.7394930714802,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16464,
+        "lon": -77.04056,
+        "planned_minutes": 14.547313612213138,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-7bf124e42d80d94a",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.12848,
+        "lon": -77.01383,
+        "planned_minutes": 13.206293270335534,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11647,
+        "lon": -76.9928,
+        "planned_minutes": 7.2213169940209685,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10552,
+        "lon": -77.01948,
+        "planned_minutes": 8.579796821187031,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09647,
+        "lon": -77.02999,
+        "planned_minutes": 4.152784076202051,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10208,
+        "lon": -77.03015,
+        "planned_minutes": 1.7020214434162009,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-822823402106170a",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.10908,
+        "lon": -77.04846,
+        "planned_minutes": 18.216665189253487,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.1113,
+        "lon": -77.04555,
+        "planned_minutes": 1.0944684520073409,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11846,
+        "lon": -77.0438,
+        "planned_minutes": 2.2325752212373824,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09543,
+        "lon": -77.02759,
+        "planned_minutes": 8.478436079592312,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09904,
+        "lon": -77.0164,
+        "planned_minutes": 3.4942270458833673,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-8265f0636fdf532c",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.09588,
+        "lon": -77.04241,
+        "planned_minutes": 17.420057913027765,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09297,
+        "lon": -77.03322,
+        "planned_minutes": 2.8645340128469226,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07837,
+        "lon": -77.00639,
+        "planned_minutes": 9.105331074402482,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07551,
+        "lon": -77.00996,
+        "planned_minutes": 1.368646011634417,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06234,
+        "lon": -77.00418,
+        "planned_minutes": 4.346387929006363,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-83731b0d28575653",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.02395,
+        "lon": -77.05292,
+        "planned_minutes": 7.626874822754159,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07473,
+        "lon": -76.99845,
+        "planned_minutes": 22.32060467720863,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08506,
+        "lon": -77.02326,
+        "planned_minutes": 7.996914556800746,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0921,
+        "lon": -77.03978,
+        "planned_minutes": 5.34405345473463,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07272,
+        "lon": -77.03543,
+        "planned_minutes": 6.017320042741919,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-83a37576870abcfe",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.11552,
+        "lon": -76.99308,
+        "planned_minutes": 19.831933211106183,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11082,
+        "lon": -76.99259,
+        "planned_minutes": 1.4327678064790725,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10669,
+        "lon": -77.03699,
+        "planned_minutes": 13.225065354518946,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10811,
+        "lon": -77.0409,
+        "planned_minutes": 1.2368177901699524,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11781,
+        "lon": -77.03346,
+        "planned_minutes": 3.6770883744148004,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-84c6cb09b1832cc0",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.0466,
+        "lon": -77.03904,
+        "planned_minutes": 2.9487175523666513,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09928,
+        "lon": -77.02768,
+        "planned_minutes": 16.327823891237287,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0732,
+        "lon": -77.00741,
+        "planned_minutes": 9.934150280235519,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.04523,
+        "lon": -77.02928,
+        "planned_minutes": 10.67801298171242,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.04443,
+        "lon": -77.02907,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-87efeaced83b23e3",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.07577,
+        "lon": -77.03388,
+        "planned_minutes": 11.079832536311361,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09113,
+        "lon": -77.04127,
+        "planned_minutes": 5.148062413548698,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09639,
+        "lon": -77.0323,
+        "planned_minutes": 3.1016684548494378,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07269,
+        "lon": -76.99942,
+        "planned_minutes": 12.113113236565997,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06587,
+        "lon": -77.01162,
+        "planned_minutes": 4.167561304813913,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-8a750287eb376b9f",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09764,
+        "lon": -77.01778,
+        "planned_minutes": 1.0411077626363514,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08583,
+        "lon": -77.02304,
+        "planned_minutes": 3.9065536292137986,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08907,
+        "lon": -77.03905,
+        "planned_minutes": 4.848390852335329,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09619,
+        "lon": -77.03644,
+        "planned_minutes": 2.2938268684820105,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0937,
+        "lon": -77.02762,
+        "planned_minutes": 2.7223086222691433,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-926e67a91e245312",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.09337,
+        "lon": -77.02323,
+        "planned_minutes": 22.671500302173303,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09013,
+        "lon": -77.03955,
+        "planned_minutes": 4.938315274873076,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.1117,
+        "lon": -76.99092,
+        "planned_minutes": 15.835356277559589,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11469,
+        "lon": -76.99571,
+        "planned_minutes": 1.6851191861466128,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16542,
+        "lon": -77.0405,
+        "planned_minutes": 20.3245140962549,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-95f56d17aa09dbe5",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.0999,
+        "lon": -77.01546,
+        "planned_minutes": 1.8887241592305821,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09331,
+        "lon": -77.00962,
+        "planned_minutes": 2.64448125353926,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10372,
+        "lon": -77.02969,
+        "planned_minutes": 6.737113710551873,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10624,
+        "lon": -77.03108,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09953,
+        "lon": -77.02416,
+        "planned_minutes": 2.889923929935327,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-969becfc5d822bee",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.03274,
+        "lon": -77.06157,
+        "planned_minutes": 8.840271189269238,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09795,
+        "lon": -77.0279,
+        "planned_minutes": 22.154988679406692,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09708,
+        "lon": -77.03068,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09232,
+        "lon": -77.02994,
+        "planned_minutes": 1.4601613368702213,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07711,
+        "lon": -77.03548,
+        "planned_minutes": 4.896599030509042,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-98dac01e7e4f27ee",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.11528,
+        "lon": -76.99666,
+        "planned_minutes": 19.26421674263038,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10102,
+        "lon": -77.02057,
+        "planned_minutes": 8.30465295269313,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08821,
+        "lon": -77.02766,
+        "planned_minutes": 4.41733208380344,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09343,
+        "lon": -77.02674,
+        "planned_minutes": 1.6064205097472422,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16495,
+        "lon": -77.03476,
+        "planned_minutes": 21.8200619416056,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-98f953a668949e84",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.05098,
+        "lon": -77.03694,
+        "planned_minutes": 3.7884195145157493,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07774,
+        "lon": -77.03849,
+        "planned_minutes": 8.128588168061592,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09298,
+        "lon": -77.03523,
+        "planned_minutes": 4.721907813983923,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06906,
+        "lon": -76.99371,
+        "planned_minutes": 14.290598478681366,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.05546,
+        "lon": -77.02784,
+        "planned_minutes": 10.92998737367473,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-9ab51f5cd22e68c7",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.11686,
+        "lon": -77.03445,
+        "planned_minutes": 15.331684947887702,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09592,
+        "lon": -77.04009,
+        "planned_minutes": 6.567039152693174,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09623,
+        "lon": -77.02509,
+        "planned_minutes": 4.4490861567419735,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10491,
+        "lon": -77.01384,
+        "planned_minutes": 4.249576713460431,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.12511,
+        "lon": -77.02071,
+        "planned_minutes": 6.455944939762223,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-9fb461c30d6b2d49",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09563,
+        "lon": -77.02589,
+        "planned_minutes": 1.4653529303542052,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0932,
+        "lon": -77.02665,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09267,
+        "lon": -77.03259,
+        "planned_minutes": 1.7687809979828066,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0908,
+        "lon": -77.00889,
+        "planned_minutes": 7.050916261541756,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09061,
+        "lon": -77.02305,
+        "planned_minutes": 4.199475268467219,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-a2b37f36a23d7cc5",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09863,
+        "lon": -77.02035,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09638,
+        "lon": -77.03197,
+        "planned_minutes": 3.512668838210099,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08756,
+        "lon": -77.02944,
+        "planned_minutes": 2.7780876124720937,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08748,
+        "lon": -77.03491,
+        "planned_minutes": 1.622303281155447,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09293,
+        "lon": -77.02898,
+        "planned_minutes": 2.413361297196267,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-a33480c9d0c88688",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.03543,
+        "lon": -77.03567,
+        "planned_minutes": 1.4906620488502544,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09718,
+        "lon": -77.03155,
+        "planned_minutes": 18.766919386081067,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09337,
+        "lon": -77.03956,
+        "planned_minutes": 2.6414045346397,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09346,
+        "lon": -77.03792,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06973,
+        "lon": -77.03158,
+        "planned_minutes": 7.438187544306894,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-a50eb6f07305f1e7",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.17139,
+        "lon": -77.03754,
+        "planned_minutes": 1.6409883729950385,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09756,
+        "lon": -77.0334,
+        "planned_minutes": 22.424237719277865,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0865,
+        "lon": -77.03659,
+        "planned_minutes": 3.4850343729446682,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09088,
+        "lon": -77.02806,
+        "planned_minutes": 2.857131933376387,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16563,
+        "lon": -77.03126,
+        "planned_minutes": 22.68948893665887,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-a72658b41d499acc",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.16755,
+        "lon": -77.02998,
+        "planned_minutes": 1.1303102781226317,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11072,
+        "lon": -77.01288,
+        "planned_minutes": 17.965085740922124,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09429,
+        "lon": -77.01763,
+        "planned_minutes": 5.178014582113726,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10808,
+        "lon": -77.0462,
+        "planned_minutes": 9.448182242141263,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11841,
+        "lon": -77.04574,
+        "planned_minutes": 3.135775327629882,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-aa3868827f72be80",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.02466,
+        "lon": -77.03936,
+        "planned_minutes": 4.870432786677059,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0893,
+        "lon": -77.03029,
+        "planned_minutes": 19.787293974010417,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08959,
+        "lon": -77.02816,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09345,
+        "lon": -77.03179,
+        "planned_minutes": 1.5903318998651694,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0704,
+        "lon": -76.99706,
+        "planned_minutes": 12.44724062355585,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-ac750c5b6eb25096",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.10312,
+        "lon": -77.02142,
+        "planned_minutes": 1.744312291979334,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08601,
+        "lon": -77.02859,
+        "planned_minutes": 5.60768370084464,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09335,
+        "lon": -77.0067,
+        "planned_minutes": 6.862552150824822,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09402,
+        "lon": -77.00927,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09735,
+        "lon": -77.01875,
+        "planned_minutes": 2.987109262901609,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-b278123c19b7b20a",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.0997,
+        "lon": -77.01361,
+        "planned_minutes": 2.381684902667436,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10038,
+        "lon": -77.02959,
+        "planned_minutes": 4.743119786468408,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08707,
+        "lon": -77.03492,
+        "planned_minutes": 4.3349612827811175,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09171,
+        "lon": -77.03667,
+        "planned_minutes": 1.4998305766278555,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09104,
+        "lon": -77.02212,
+        "planned_minutes": 4.319499695801261,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-b3543a917b176e9d",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.10906,
+        "lon": -77.01627,
+        "planned_minutes": 18.44246586366397,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10618,
+        "lon": -77.03257,
+        "planned_minutes": 4.91163986472391,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.1074,
+        "lon": -77.04266,
+        "planned_minutes": 3.014759048948665,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10565,
+        "lon": -77.03114,
+        "planned_minutes": 3.456971012819948,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16105,
+        "lon": -77.03263,
+        "planned_minutes": 16.807117509105563,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-b58f86c31a6f5ca8",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.0937,
+        "lon": -77.02508,
+        "planned_minutes": 1.583846831657516,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08906,
+        "lon": -77.00667,
+        "planned_minutes": 5.637777941105412,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09581,
+        "lon": -77.00789,
+        "planned_minutes": 2.078814897237251,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09431,
+        "lon": -77.00976,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09852,
+        "lon": -77.01538,
+        "planned_minutes": 2.0994265387013624,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-b673c01ab443a9c3",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.10348,
+        "lon": -77.01457,
+        "planned_minutes": 2.7189662749607995,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10165,
+        "lon": -77.02499,
+        "planned_minutes": 3.1393013179665656,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09352,
+        "lon": -77.03284,
+        "planned_minutes": 3.390841132006585,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09317,
+        "lon": -77.03719,
+        "planned_minutes": 1.2943182410786866,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09334,
+        "lon": -77.02781,
+        "planned_minutes": 2.782047016130782,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-b80ad59ce7102f0d",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.08021,
+        "lon": -77.0379,
+        "planned_minutes": 12.521115551675795,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07674,
+        "lon": -76.99615,
+        "planned_minutes": 12.425894316647094,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06478,
+        "lon": -77.00195,
+        "planned_minutes": 4.014316666515228,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06068,
+        "lon": -77.01605,
+        "planned_minutes": 4.362642515864472,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.02719,
+        "lon": -77.05427,
+        "planned_minutes": 15.219858162661609,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-b8ce589dd5c7f7de",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.09455,
+        "lon": -77.02675,
+        "planned_minutes": 22.19479756006359,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09797,
+        "lon": -77.02707,
+        "planned_minutes": 1.0415245843599013,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09796,
+        "lon": -77.03509,
+        "planned_minutes": 2.3782306069779318,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11206,
+        "lon": -77.04537,
+        "planned_minutes": 5.251493169287659,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16613,
+        "lon": -77.03091,
+        "planned_minutes": 16.949258520453473,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-bdc0342a8300f620",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09785,
+        "lon": -77.02285,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09727,
+        "lon": -77.03275,
+        "planned_minutes": 2.940984888533143,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09548,
+        "lon": -77.03566,
+        "planned_minutes": 1.0194781265399753,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.1016,
+        "lon": -77.00696,
+        "planned_minutes": 8.710730504930279,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10498,
+        "lon": -77.01012,
+        "planned_minutes": 1.3888142346211674,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-bead7148fceb29c2",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.17306,
+        "lon": -77.03723,
+        "planned_minutes": 1.9940132278958076,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09636,
+        "lon": -77.02366,
+        "planned_minutes": 23.606323353432238,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0896,
+        "lon": -77.02131,
+        "planned_minutes": 2.1653244885432867,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10943,
+        "lon": -77.05429,
+        "planned_minutes": 11.481176425792677,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16207,
+        "lon": -77.02939,
+        "planned_minutes": 17.589019591911043,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-bf7b6c23525f7d95",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09527,
+        "lon": -77.0173,
+        "planned_minutes": 1.341092155352756,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09873,
+        "lon": -77.00613,
+        "planned_minutes": 3.4745894725300186,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10404,
+        "lon": -77.02955,
+        "planned_minutes": 7.1291451091033,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08604,
+        "lon": -77.03039,
+        "planned_minutes": 5.464588924270231,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08715,
+        "lon": -77.02844,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-c0430da292aa4aa6",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.02942,
+        "lon": -77.05426,
+        "planned_minutes": 7.10520089165008,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06938,
+        "lon": -76.98372,
+        "planned_minutes": 24.179336729626844,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08746,
+        "lon": -77.03658,
+        "planned_minutes": 16.607889381020986,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06474,
+        "lon": -77.01828,
+        "planned_minutes": 8.770841187471678,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06285,
+        "lon": -77.01633,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-c06180c6ccd45b25",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.09522,
+        "lon": -77.02394,
+        "planned_minutes": 22.08714373337036,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09052,
+        "lon": -77.01797,
+        "planned_minutes": 2.2728476979458794,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09187,
+        "lon": -77.02981,
+        "planned_minutes": 3.5348886455314745,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16539,
+        "lon": -77.03267,
+        "planned_minutes": 22.31273534420601,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16297,
+        "lon": -77.03296,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-c397d9e33f428c1d",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.10152,
+        "lon": -77.01906,
+        "planned_minutes": 1.4203540814890494,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09275,
+        "lon": -77.03928,
+        "planned_minutes": 6.559334647171983,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09021,
+        "lon": -77.03559,
+        "planned_minutes": 1.3381895062191993,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08833,
+        "lon": -77.03057,
+        "planned_minutes": 1.5941088980608404,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08822,
+        "lon": -77.03048,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-c4fa5861cac67f27",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09678,
+        "lon": -77.01477,
+        "planned_minutes": 1.9387364247422825,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09914,
+        "lon": -77.01402,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09677,
+        "lon": -77.00666,
+        "planned_minutes": 2.2978113023878906,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10044,
+        "lon": -77.02672,
+        "planned_minutes": 6.0517934593348786,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09502,
+        "lon": -77.02826,
+        "planned_minutes": 1.7059942630738705,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-c6aeeb38435fa832",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.09726,
+        "lon": -77.0263,
+        "planned_minutes": 17.686300727203978,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09318,
+        "lon": -77.0394,
+        "planned_minutes": 4.076951461611595,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09291,
+        "lon": -77.02635,
+        "planned_minutes": 3.8707465271073382,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07251,
+        "lon": -76.99847,
+        "planned_minutes": 10.326156008317115,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07046,
+        "lon": -77.00848,
+        "planned_minutes": 3.033022941311911,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-c9dda074d84ada52",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.11615,
+        "lon": -76.99132,
+        "planned_minutes": 20.00488107554003,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10763,
+        "lon": -76.99874,
+        "planned_minutes": 3.393691733955369,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09443,
+        "lon": -77.02021,
+        "planned_minutes": 7.520436810795201,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09269,
+        "lon": -77.02328,
+        "planned_minutes": 1.0522622289951211,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09665,
+        "lon": -77.03323,
+        "planned_minutes": 3.185650295559963,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-cd5fe7866a9adcd9",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.08762,
+        "lon": -77.00354,
+        "planned_minutes": 6.034653199062976,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09202,
+        "lon": -77.03278,
+        "planned_minutes": 8.773159636816478,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08885,
+        "lon": -77.03767,
+        "planned_minutes": 1.7398359758664896,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09453,
+        "lon": -77.03585,
+        "planned_minutes": 1.8051611387439157,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10066,
+        "lon": -77.02697,
+        "planned_minutes": 3.2233986010194187,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-d23b6c16af412d2b",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.17229,
+        "lon": -77.03794,
+        "planned_minutes": 1.924571127625239,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11452,
+        "lon": -76.98838,
+        "planned_minutes": 22.865169969730577,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11174,
+        "lon": -77.04128,
+        "planned_minutes": 15.70848965577206,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10003,
+        "lon": -77.03412,
+        "planned_minutes": 4.137564662276046,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.17053,
+        "lon": -77.03129,
+        "planned_minutes": 21.397190122850972,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-d6d6df69ebf55e5c",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.09149,
+        "lon": -77.01848,
+        "planned_minutes": 23.46756777175106,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0912,
+        "lon": -77.01705,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09117,
+        "lon": -77.02783,
+        "planned_minutes": 3.196765344367721,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09588,
+        "lon": -77.03593,
+        "planned_minutes": 2.794643682201146,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09969,
+        "lon": -77.03275,
+        "planned_minutes": 1.4914254580120625,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-d9b7929e888946a7",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.12956,
+        "lon": -77.01065,
+        "planned_minutes": 13.372556744848609,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09724,
+        "lon": -77.00723,
+        "planned_minutes": 9.854088288847846,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09247,
+        "lon": -77.01875,
+        "planned_minutes": 3.7097907859724204,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09952,
+        "lon": -77.02973,
+        "planned_minutes": 3.8952778842616054,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10887,
+        "lon": -77.04609,
+        "planned_minutes": 5.619247643304713,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-e06c5ed333a13f4d",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.12443,
+        "lon": -77.01891,
+        "planned_minutes": 13.760893644480177,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09865,
+        "lon": -77.03176,
+        "planned_minutes": 8.697354967294359,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08763,
+        "lon": -77.03028,
+        "planned_minutes": 3.370758355413874,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08816,
+        "lon": -77.03177,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16164,
+        "lon": -77.04035,
+        "planned_minutes": 22.429265102385024,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-e2ef9de6478ac0dd",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09839,
+        "lon": -77.03082,
+        "planned_minutes": 2.845833900836259,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08714,
+        "lon": -77.03905,
+        "planned_minutes": 4.194822061868993,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09048,
+        "lon": -77.01653,
+        "planned_minutes": 6.754670567185179,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09534,
+        "lon": -77.00427,
+        "planned_minutes": 3.9230519589350705,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10096,
+        "lon": -77.01446,
+        "planned_minutes": 3.469278406304121,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-e802df968233320d",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.17147,
+        "lon": -77.03478,
+        "planned_minutes": 1.2657835091352885,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10004,
+        "lon": -77.02781,
+        "planned_minutes": 21.76109410503745,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09556,
+        "lon": -77.03805,
+        "planned_minutes": 3.3266202787557817,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09157,
+        "lon": -77.029,
+        "planned_minutes": 2.9438771299203053,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.1632,
+        "lon": -77.03045,
+        "planned_minutes": 21.72768060033316,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-e978463da7c9b8cd",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.08767,
+        "lon": -77.03116,
+        "planned_minutes": 14.686973192371003,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09241,
+        "lon": -77.03119,
+        "planned_minutes": 1.4375402561561081,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09064,
+        "lon": -77.03554,
+        "planned_minutes": 1.3971947242373215,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08224,
+        "lon": -77.04172,
+        "planned_minutes": 3.1382028894385803,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06444,
+        "lon": -77.0097,
+        "planned_minutes": 10.922870821775513,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-ec6c03bdef25be65",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.09153,
+        "lon": -77.02196,
+        "planned_minutes": 23.2780463897521,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0945,
+        "lon": -77.01942,
+        "planned_minutes": 1.1741554433645516,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09569,
+        "lon": -77.02026,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09895,
+        "lon": -77.01797,
+        "planned_minutes": 1.199421062467967,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11722,
+        "lon": -77.04111,
+        "planned_minutes": 8.81959878968194,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-ec8d40b165882828",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09151,
+        "lon": -77.01627,
+        "planned_minutes": 2.3163619769984796,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09061,
+        "lon": -77.02653,
+        "planned_minutes": 3.0547639772514716,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09103,
+        "lon": -77.03777,
+        "planned_minutes": 3.3356032069326687,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09658,
+        "lon": -77.02522,
+        "planned_minutes": 4.084560740517475,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09775,
+        "lon": -77.02452,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-ee80016e6656d0e1",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.02382,
+        "lon": -77.03672,
+        "planned_minutes": 4.8454037204682585,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.02195,
+        "lon": -77.04105,
+        "planned_minutes": 1.4039975746580133,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07292,
+        "lon": -77.01346,
+        "planned_minutes": 17.490517610064888,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08976,
+        "lon": -77.03465,
+        "planned_minutes": 8.09777289050207,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07192,
+        "lon": -77.03584,
+        "planned_minutes": 5.421881797472739,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-eff7bd7576ac2de1",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.17046,
+        "lon": -77.03578,
+        "planned_minutes": 1.0971046962414623,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09597,
+        "lon": -77.03144,
+        "planned_minutes": 22.627394515550552,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09289,
+        "lon": -77.01682,
+        "planned_minutes": 4.434891027620425,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10345,
+        "lon": -77.02226,
+        "planned_minutes": 3.5859145263246255,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16081,
+        "lon": -77.03424,
+        "planned_minutes": 17.75474737216108,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-f23742e06bd81896",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.0526,
+        "lon": -77.04037,
+        "planned_minutes": 4.667810895962996,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08147,
+        "lon": -77.03789,
+        "planned_minutes": 8.786325074198933,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09403,
+        "lon": -77.03002,
+        "planned_minutes": 4.4672515534503185,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09578,
+        "lon": -77.02376,
+        "planned_minutes": 1.9307274704849215,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07425,
+        "lon": -76.99678,
+        "planned_minutes": 10.326863847711584,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-f5a37baf6ab55d00",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.17052,
+        "lon": -77.03947,
+        "planned_minutes": 1.9300465936237066,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0959,
+        "lon": -77.0166,
+        "planned_minutes": 23.624019803876898,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10289,
+        "lon": -77.0254,
+        "planned_minutes": 3.36208509459715,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10684,
+        "lon": -77.03096,
+        "planned_minutes": 2.037963820347746,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.16208,
+        "lon": -77.03636,
+        "planned_minutes": 16.829135909886183,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-f61e539b8e2df2eb",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.10299,
+        "lon": -77.00951,
+        "planned_minutes": 3.884174009732825,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08582,
+        "lon": -77.03329,
+        "planned_minutes": 8.765776328224876,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08586,
+        "lon": -77.03387,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09182,
+        "lon": -77.02811,
+        "planned_minutes": 2.486923881105801,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09269,
+        "lon": -77.02533,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-f6903331df023a43",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.0199,
+        "lon": -77.04547,
+        "planned_minutes": 7.016134204401488,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.0256,
+        "lon": -77.05066,
+        "planned_minutes": 2.314785939675575,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08368,
+        "lon": -77.02732,
+        "planned_minutes": 18.925760249306403,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09439,
+        "lon": -77.02684,
+        "planned_minutes": 3.2511685505180923,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06283,
+        "lon": -77.00867,
+        "planned_minutes": 10.983703458231078,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-f7dd00e0b8b366b0",
+    "start": {
+      "lat": -12.09737,
+      "lon": -77.02128
+    },
+    "stops": [
+      {
+        "lat": -12.09881,
+        "lon": -77.02124,
+        "planned_minutes": 1.0,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09223,
+        "lon": -77.02158,
+        "planned_minutes": 1.998079895143582,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09931,
+        "lon": -77.00736,
+        "planned_minutes": 4.732036309715301,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.08609,
+        "lon": -77.02924,
+        "planned_minutes": 7.626990144631749,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09665,
+        "lon": -77.02683,
+        "planned_minutes": 3.281336213015607,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-f888a0d10b5c0ad2",
+    "start": {
+      "lat": -12.03926,
+      "lon": -77.03252
+    },
+    "stops": [
+      {
+        "lat": -12.09562,
+        "lon": -77.03791,
+        "planned_minutes": 17.167052012978928,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07325,
+        "lon": -77.00879,
+        "planned_minutes": 10.981479584419475,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.07559,
+        "lon": -77.00469,
+        "planned_minutes": 1.4078579639644266,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06795,
+        "lon": -76.98918,
+        "planned_minutes": 5.15029488277702,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.06343,
+        "lon": -77.00207,
+        "planned_minutes": 4.061135927122617,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  },
+  {
+    "route_id": "pilot-synthetic-fb386f96b3a6b06b",
+    "start": {
+      "lat": -12.16741,
+      "lon": -77.03379
+    },
+    "stops": [
+      {
+        "lat": -12.1725,
+        "lon": -77.02713,
+        "planned_minutes": 2.506237991880892,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11342,
+        "lon": -76.99756,
+        "planned_minutes": 19.946853986077823,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.11381,
+        "lon": -77.04316,
+        "planned_minutes": 13.521833436767956,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.10666,
+        "lon": -77.04124,
+        "planned_minutes": 2.241892337307042,
+        "planned_service_minutes": 2.0
+      },
+      {
+        "lat": -12.09297,
+        "lon": -77.02769,
+        "planned_minutes": 5.777662776354606,
+        "planned_service_minutes": 2.0
+      }
+    ]
+  }
+]
