@@ -54,7 +54,7 @@ def metrics(df, score, threshold=.7):
                 median_lead_min=float(lead.median()) if len(lead) else np.nan)
 
 
-def evaluate(df):
+def evaluate(df, model_dir=None):
     train, cal, normal, holdout = split(df)
     for name, part in (("train", train), ("calibration", cal)):
         if part.delivery_late.nunique() < 2:
@@ -69,6 +69,13 @@ def evaluate(df):
         model.fit(train[FEATURES], train.delivery_late)
     calibrators = {name: LogisticRegression().fit(logit(m.predict_proba(cal[FEATURES])[:,1]), cal.delivery_late)
                    for name,m in models.items()}
+    if model_dir is not None:
+        import joblib
+        model_dir.mkdir(parents=True, exist_ok=True)
+        for name, model in models.items():
+            joblib.dump({"model": model, "calibrator": calibrators[name],
+                         "features": FEATURES, "synthetic_only": True},
+                        model_dir / (name + ".joblib"))
     rows = []
     for label, part in [("in_distribution",normal),("reserved_breakdown",holdout)]:
         if part.empty:
@@ -89,7 +96,7 @@ def main():
     p.add_argument("--out", type=Path, default=Path("results"))
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    results = evaluate(pd.read_parquet(args.data/"snapshots.parquet"))
+    results = evaluate(pd.read_parquet(args.data/"snapshots.parquet"), args.out/"models")
     results.to_csv(args.out/"metrics.csv", index=False)
     print(results.to_string(index=False))
 

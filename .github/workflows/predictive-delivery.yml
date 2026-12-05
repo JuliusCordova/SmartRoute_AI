@@ -1,0 +1,82 @@
+name: Predictive Delivery Offline
+on:
+  push:
+    branches: ['experiment/v23-predictive-delivery']
+    paths:
+      - 'experiments/predictive_delivery/**'
+      - '.github/workflows/predictive-delivery.yml'
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Synthetic route executions
+        type: choice
+        options: ['1000', '10000']
+        default: '1000'
+permissions:
+  contents: read
+concurrency:
+  group: predictive-delivery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  train:
+    if: github.ref == 'refs/heads/experiment/v23-predictive-delivery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: experiments/predictive_delivery
+    env:
+      RUNS: ${{ inputs.runs || '1000' }}
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: experiments/predictive_delivery/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Unit tests
+        run: python -m pytest -q --junitxml=pytest.xml
+      - name: Generate isolated synthetic data
+        run: python simulate.py --runs "$RUNS" --seed 42 --out data
+      - name: Train and evaluate
+        run: python evaluate.py --data data --out results
+      - name: Notebook execution
+        run: jupyter nbconvert --to notebook --execute benchmark.ipynb --output executed.ipynb --output-dir results --ExecutePreprocessor.timeout=1800
+      - name: Report metrics
+        run: |
+          python - <<'PY'
+          import os, pandas as pd
+          from pathlib import Path
+          df = pd.read_csv("results/metrics.csv")
+          df = df[df["split"].isin(["in_distribution", "reserved_breakdown"])]
+          cols = ["split", "model", "average_precision", "brier", "recall", "precision", "median_lead_min"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("# Synthetic-only benchmark\n\n")
+              f.write("Route executions: " + os.environ["RUNS"] + "\n\n")
+              f.write("| " + " | ".join(cols) + " |\n")
+              f.write("| " + " | ".join(["---"]*len(cols)) + " |\n")
+              for row in df[cols].itertuples(index=False, name=None):
+                  f.write("| " + " | ".join(str(round(v,4)) if isinstance(v,float) else str(v) for v in row) + " |\n")
+              f.write("\nNot evidence of real-world predictive validity.\n")
+          PY
+          python -m pip freeze > results/environment.txt
+      - name: Upload evaluation and trained models
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictive-delivery-results
+          path: |
+            experiments/predictive_delivery/results/
+            experiments/predictive_delivery/pytest.xml
+          retention-days: 14
+          if-no-files-found: error
+      - name: Upload synthetic dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictive-delivery-dataset
+          path: experiments/predictive_delivery/data/*.parquet
+          retention-days: 7
+          if-no-files-found: error
