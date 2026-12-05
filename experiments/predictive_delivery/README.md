@@ -35,3 +35,5 @@ Academic statement: demonstrates technical feasibility with synthetic data; real
 
 ## V2.4.1 — Hybrid experiment
 Fusion logistic model combines raw XGBoost logit, ETA score logit, GPS age and recent speed; fitted on the existing calibration groups only. It is a candidate, not assumed superior. Alert thresholds chosen on calibration using maximum score per order for target budgets 20/30/40/50%; realized test budgets can differ. No test-set threshold fitting. Compare early recall, false alerts among on-time orders, precision and lead time (including missed late orders as zero in mean). SHAP explains raw XGBoost margins, not calibrated probability or hybrid causal effects. Fusion calibration and threshold fitting share groups, so another independent validation set is desirable before promotion. Existing test set is reused for exploratory iteration; final confirmation needs new templates. No deployment.
+
+TreeSHAP uses XGBoost native exact `pred_contribs=True`, excluding the bias column and checking additivity against the raw margin. This avoids the SHAP 0.49.1 parser incompatibility with XGBoost 3.2.0 vector-form base scores.

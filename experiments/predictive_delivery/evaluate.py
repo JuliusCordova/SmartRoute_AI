@@ -9,7 +9,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import average_precision_score, brier_score_loss, recall_score, precision_score
-from xgboost import XGBClassifier
+from xgboost import XGBClassifier, DMatrix
 from simulate import FEATURES
 
 
@@ -86,6 +86,18 @@ def hybrid_inputs(df, xgb_raw):
                             df.gps_age_min.to_numpy(), df.recent_speed_kmh.to_numpy()])
 
 
+def tree_shap_values(model, sample):
+    # XGBoost native exact TreeSHAP; final column is the bias contribution.
+    booster = model.get_booster()
+    matrix = DMatrix(sample)
+    contributions = booster.predict(matrix, pred_contribs=True, approx_contribs=False)
+    margin = booster.predict(matrix, output_margin=True)
+    if contributions.shape != (len(sample), len(sample.columns)+1):
+        raise ValueError("Unexpected TreeSHAP shape")
+    np.testing.assert_allclose(contributions.sum(axis=1), margin, rtol=1e-4, atol=1e-4)
+    return contributions[:, :-1]
+
+
 def evaluate(df, model_dir=None, report_dir=None):
     train, cal, normal, holdout = split(df)
     for name, part in (("train", train), ("calibration", cal)):
@@ -141,9 +153,8 @@ def evaluate(df, model_dir=None, report_dir=None):
                                             threshold=threshold, **order_metrics(data,score,threshold)))
     if report_dir is not None:
         pd.DataFrame(budget_rows).to_csv(report_dir/"alert_budget.csv", index=False)
-        import shap
         sample = normal[FEATURES].sample(n=min(1000,len(normal)), random_state=42)
-        values = shap.TreeExplainer(models["xgboost"])(sample).values
+        values = tree_shap_values(models["xgboost"], sample)
         pd.DataFrame({"feature":FEATURES,"mean_abs_shap":np.abs(values).mean(axis=0)}).sort_values(
             "mean_abs_shap",ascending=False).to_csv(report_dir/"shap_importance.csv",index=False)
     return pd.DataFrame(rows)

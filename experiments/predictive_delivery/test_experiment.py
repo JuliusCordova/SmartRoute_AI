@@ -61,3 +61,15 @@ def test_hybrid_uses_only_current_features():
                        "stops_remaining":[0],"mean_service_min":[2.],
                        "remaining_due_min":[10.],"gps_age_min":[0.]})
     assert hybrid_inputs(df,np.array([.4])).shape == (1,4)
+
+
+def test_native_tree_shap_additivity():
+    from evaluate import tree_shap_values
+    from xgboost import XGBClassifier
+    x = pd.DataFrame({"speed":[1.,2.,3.,4.,5.,6.,7.,8.],
+                      "delay":[8.,7.,6.,5.,4.,3.,2.,1.]})
+    model = XGBClassifier(n_estimators=5,max_depth=2,n_jobs=1,random_state=42)
+    model.fit(x, np.array([1,1,1,1,0,0,0,0]))
+    values = tree_shap_values(model,x)
+    assert values.shape == x.shape
+    assert np.isfinite(values).all()

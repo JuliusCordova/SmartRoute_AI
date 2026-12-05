@@ -65,6 +65,7 @@ jobs:
           PY
           python -m pip freeze > results/environment.txt
       - name: Upload evaluation and trained models
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: predictive-delivery-results
@@ -74,6 +75,7 @@ jobs:
           retention-days: 14
           if-no-files-found: error
       - name: Upload synthetic dataset
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: predictive-delivery-dataset
