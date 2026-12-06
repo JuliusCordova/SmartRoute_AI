@@ -1,0 +1,188 @@
+name: SmartRoute ML - Experimental Evaluation V2.4.5.4
+
+on:
+  push:
+    branches:
+      - feat/v245-adaptive-uncertainty
+    paths:
+      - '.github/workflows/predictive-evaluation-v2454.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: predictive-evaluation-v2454
+  cancel-in-progress: false
+
+jobs:
+  security-preflight:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      GCP_PROJECT: proyectopersonal-480420
+      BUCKET: proyectopersonal-480420-dataops-artifacts
+      PREFIX: smartroute/ml/baselines/v2.4.5.4/development
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Authenticate using isolated ML identity
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          project_id: proyectopersonal-480420
+          workload_identity_provider: projects/913797829604/locations/global/workloadIdentityPools/smartroute-ml-ci/providers/smartroute-ml-v2454
+          service_account: smartroute-ml-reader@proyectopersonal-480420.iam.gserviceaccount.com
+
+      - name: Setup Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Verify authorized dataset access
+        run: |
+          set -euo pipefail
+
+          mkdir -p development security_evidence
+
+          for FILE in train.parquet calibration.parquet SHA256SUMS; do
+            gcloud storage cp \
+              "gs://$BUCKET/$PREFIX/$FILE" \
+              "development/$FILE"
+
+            echo "PASS: Authorized read $FILE"
+          done
+
+          (
+            cd development
+            sha256sum -c SHA256SUMS
+          ) | tee security_evidence/checksums.txt
+
+      - name: Verify forbidden access
+        run: |
+          set -euo pipefail
+
+          expect_denied() {
+            local LABEL="$1"
+            shift
+
+            if "$@" > denied.log 2>&1; then
+              echo "FAIL: Unexpected access - $LABEL"
+              exit 1
+            fi
+
+            if ! grep -Eiq \
+              '403|PERMISSION_DENIED|AccessDenied|Forbidden' \
+              denied.log; then
+              echo "FAIL: Unexpected error - $LABEL"
+              exit 1
+            fi
+
+            echo "PASS: Access denied - $LABEL"
+          }
+
+          {
+            expect_denied "Full contingency baseline" \
+              gcloud storage objects describe \
+              "gs://$BUCKET/smartroute/ml/baselines/v2.4.5.3/predictive-contingency-v2453/results_v2453/snapshots_contingency.parquet"
+
+            expect_denied "Original frozen dataset" \
+              gcloud storage objects describe \
+              "gs://$BUCKET/smartroute/ml/baselines/v2.4.4/predictive-delivery-dataset/snapshots.parquet"
+
+            expect_denied "PRIMA backup" \
+              gcloud storage objects describe \
+              "gs://$BUCKET/backups/cloudshell/2026-12-06/primademo.tar.gz"
+
+            expect_denied "General bucket listing" \
+              gcloud storage ls "gs://$BUCKET/"
+
+          } | tee security_evidence/access_checks.txt
+
+          rm -f denied.log
+
+      - name: Verify absence of bucket write permissions
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          import subprocess
+          import urllib.request
+          import urllib.parse
+          import json
+          from pathlib import Path
+
+          token = subprocess.check_output(
+              ["gcloud", "auth", "print-access-token"],
+              text=True
+          ).strip()
+
+          bucket = "proyectopersonal-480420-dataops-artifacts"
+
+          permissions = [
+              "storage.objects.create",
+              "storage.objects.delete",
+              "storage.objects.update",
+              "storage.objects.list",
+              "storage.buckets.setIamPolicy"
+          ]
+
+          query = urllib.parse.urlencode(
+              {"permissions": permissions},
+              doseq=True
+          )
+
+          url = (
+              f"https://storage.googleapis.com/storage/v1/b/"
+              f"{bucket}/iam/testPermissions?{query}"
+          )
+
+          request = urllib.request.Request(
+              url,
+              headers={"Authorization": f"Bearer {token}"}
+          )
+
+          with urllib.request.urlopen(request) as response:
+              result = json.load(response)
+
+          granted = result.get("permissions", [])
+
+          assert not granted, (
+              f"Unexpected bucket permissions: {granted}"
+          )
+
+          evidence = {
+              "requested_permissions": permissions,
+              "granted_permissions": granted,
+              "status": "PASS"
+          }
+
+          Path(
+              "security_evidence/write_permissions.json"
+          ).write_text(json.dumps(evidence, indent=2))
+
+          print("PASS: No tested bucket-level write permissions")
+          PY
+
+      - name: Record security preflight result
+        run: |
+          echo "${{ github.sha }}" > security_evidence/git_commit.txt
+          echo "${{ github.run_id }}" > security_evidence/github_run_id.txt
+          echo "PASS: ML security preflight completed" \
+            | tee security_evidence/status.txt
+
+      - name: Upload security evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictive-security-v2454
+          path: security_evidence/
+          retention-days: 14
