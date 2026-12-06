@@ -1,0 +1,228 @@
+name: Predictive Contingency V2.4.5.3
+
+on:
+  push:
+    branches:
+      - feat/v245-operational-contingency
+    paths:
+      - 'experiments/predictive_delivery/**'
+      - '.github/workflows/predictive-contingency-v2453.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: experiments/predictive_delivery
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install numpy==2.4.6 \
+            pandas==2.3.3 \
+            pyarrow==23.0.1 \
+            pytest==8.4.2
+
+      - name: Download frozen telemetry dataset
+        uses: actions/download-artifact@v4
+        with:
+          name: predictive-telemetry-v245
+          run-id: 47596174312
+          github-token: ${{ github.token }}
+          path: data_v245_artifact
+
+      - name: Verify frozen dataset SHA256
+        run: |
+          FILE="../../data_v245_artifact/results_v245/snapshots_enriched.parquet"
+
+          test -f "$FILE"
+
+          echo "0451bce1f66fcbe64941a0e2858c476d82bfe29652f566384822624022af1196  $FILE" \
+            | sha256sum -c -
+
+      - name: Verify input structure
+        run: |
+          python - <<'PY'
+          import pyarrow.parquet as pq
+
+          path = (
+              "../../data_v245_artifact/results_v245/"
+              "snapshots_enriched.parquet"
+          )
+
+          pf = pq.ParquetFile(path)
+
+          assert pf.metadata.num_rows == 432616
+          assert pf.metadata.num_columns == 34
+
+          print("PASS: Frozen input structure")
+          PY
+
+      - name: Unit and integration tests
+        run: |
+          python -m pytest \
+            test_telemetry_features.py \
+            test_enrich_telemetry.py \
+            test_contingency_features.py \
+            test_enrich_contingency.py \
+            -v --junitxml=contingency-tests.xml
+
+      - name: Full contingency enrichment
+        run: |
+          python enrich_contingency.py \
+            --input ../../data_v245_artifact/results_v245/snapshots_enriched.parquet \
+            --out results_v2453/snapshots_contingency.parquet
+
+      - name: Validate enriched dataset
+        run: |
+          python - <<'PY'
+          from dataclasses import asdict
+          import json
+
+          import pandas as pd
+          import numpy as np
+
+          from enrich_contingency import FEATURES
+          from contingency_features import (
+              ROUTE_FEATURES,
+              ContingencyConfig,
+              FEATURE_VERSION
+          )
+
+          original = pd.read_parquet(
+              "../../data_v245_artifact/results_v245/"
+              "snapshots_enriched.parquet"
+          )
+
+          enriched = pd.read_parquet(
+              "results_v2453/snapshots_contingency.parquet"
+          )
+
+          assert len(enriched) == 432616
+          assert len(enriched.columns) == 44
+          assert enriched.run_id.nunique() == 10000
+          assert len(FEATURES) == 10
+
+          assert list(enriched.columns) == (
+              list(original.columns) + FEATURES
+          )
+
+          pd.testing.assert_frame_equal(
+              original.reset_index(drop=True),
+              enriched[original.columns]
+                  .reset_index(drop=True)
+          )
+
+          for col in FEATURES:
+              assert np.isfinite(
+                  enriched[col].dropna()
+              ).all()
+
+              if col.endswith("_score"):
+                  assert enriched[col].dropna().between(
+                      0, 1
+                  ).all()
+
+          for col in [
+              "gps_observation_unknown",
+              "contingency_unknown"
+          ]:
+              assert enriched[col].isin([0, 1]).all()
+
+          assert enriched.current_planned_service_min.gt(0).all()
+
+          active = enriched.service_in_progress.eq(1)
+          inactive = enriched.service_in_progress.eq(0)
+
+          assert enriched.loc[
+              active, "abnormal_stationary_score"
+          ].isna().all()
+
+          assert enriched.loc[
+              active, "mobility_degradation_score"
+          ].isna().all()
+
+          assert enriched.loc[
+              inactive, "service_overrun_score"
+          ].isna().all()
+
+          assert enriched.loc[
+              enriched.elapsed_min.lt(5),
+              "mobility_degradation_score"
+          ].isna().all()
+
+          assert enriched.groupby(
+              ["run_id", "snapshot_at"]
+          )[ROUTE_FEATURES].nunique(
+              dropna=False
+          ).le(1).all().all()
+
+          evidence = {
+              "feature_version": FEATURE_VERSION,
+              "source_run_id": 47596174312,
+              "input_rows": len(original),
+              "output_rows": len(enriched),
+              "input_columns": len(original.columns),
+              "output_columns": len(enriched.columns),
+              "routes": enriched.run_id.nunique(),
+              "new_features": FEATURES,
+              "original_data_preserved": True,
+              "quality_gate": "PASS",
+              "config": asdict(ContingencyConfig())
+          }
+
+          with open(
+              "results_v2453/validation.json", "w"
+          ) as f:
+              json.dump(evidence, f, indent=2)
+
+          print("PASS: Original observations preserved")
+          print("PASS: Feature contract validated")
+          print("PASS: Score ranges validated")
+          print("PASS: Service context validated")
+          print("PASS: Route consistency validated")
+          print("PASS: V2.4.5.3 dataset validated")
+          PY
+
+      - name: Record environment and checksums
+        run: |
+          pip freeze > results_v2453/environment.txt
+
+          git rev-parse HEAD \
+            > results_v2453/git_commit.txt
+
+          sha256sum \
+            ../../data_v245_artifact/results_v245/snapshots_enriched.parquet \
+            > results_v2453/source_SHA256SUMS
+
+          sha256sum results_v2453/snapshots_contingency.parquet \
+            > results_v2453/enriched_SHA256SUMS
+
+          sha256sum \
+            contingency_features.py \
+            enrich_contingency.py \
+            test_contingency_features.py \
+            test_enrich_contingency.py \
+            > results_v2453/code_SHA256SUMS
+
+      - name: Upload dataset and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictive-contingency-v2453
+          path: |
+            experiments/predictive_delivery/results_v2453/
+            experiments/predictive_delivery/contingency-tests.xml
+          retention-days: 14
