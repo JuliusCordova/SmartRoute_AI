@@ -1,0 +1,154 @@
+name: Predictive Telemetry V2.4.5
+
+on:
+  push:
+    branches:
+      - feat/v245-telemetry-robustness
+    paths:
+      - 'experiments/predictive_delivery/**'
+      - '.github/workflows/predictive-telemetry-v245.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    defaults:
+      run:
+        working-directory: experiments/predictive_delivery
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install numpy pandas pyarrow pytest
+
+      - name: Download frozen V2.4.4 dataset
+        uses: actions/download-artifact@v4
+        with:
+          name: predictive-delivery-dataset
+          run-id: 47584655079
+          github-token: ${{ github.token }}
+          path: experiments/predictive_delivery/data_baseline
+
+      - name: Verify frozen baseline SHA256
+        run: |
+          cd data_baseline
+          sha256sum -c ../baselines/v244_SHA256SUMS
+
+      - name: Verify baseline structure
+        run: |
+          python - <<'PY'
+          import pyarrow.parquet as pq
+
+          expected = {
+              "gps": 1275215,
+              "orders": 50000,
+              "snapshots": 432616
+          }
+
+          for name, rows in expected.items():
+              pf = pq.ParquetFile(
+                  f"data_baseline/{name}.parquet"
+              )
+              assert pf.metadata.num_rows == rows
+              print(f"PASS: {name}: {rows}")
+          PY
+
+      - name: Telemetry unit and integration tests
+        run: |
+          python -m pytest \
+            test_telemetry_features.py \
+            test_enrich_telemetry.py \
+            -v --junitxml=telemetry-tests.xml
+
+      - name: Full telemetry enrichment
+        run: |
+          python enrich_telemetry.py \
+            --data data_baseline \
+            --out results_v245/snapshots_enriched.parquet
+
+      - name: Validate enriched dataset
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          import numpy as np
+          from telemetry_features import FEATURES
+
+          original = pd.read_parquet(
+              "data_baseline/snapshots.parquet"
+          )
+
+          enriched = pd.read_parquet(
+              "results_v245/snapshots_enriched.parquet"
+          )
+
+          assert len(enriched) == 432616
+          assert len(enriched.columns) == 34
+          assert enriched.run_id.nunique() == 10000
+
+          pd.testing.assert_frame_equal(
+              original.reset_index(drop=True),
+              enriched[original.columns].reset_index(drop=True)
+          )
+
+          for col in FEATURES:
+              values = enriched[col].dropna()
+              assert np.isfinite(values).all()
+              assert (values >= 0).all()
+
+          for col in [
+              "gps_missing_ratio_5m",
+              "gps_missing_ratio_10m",
+              "telemetry_confidence"
+          ]:
+              assert enriched[col].dropna().between(0, 1).all()
+
+          assert enriched.gps_valid_count_5m.between(0, 11).all()
+          assert enriched.gps_valid_count_10m.between(0, 21).all()
+          assert enriched.stationary_duration_min.dropna().between(0, 5).all()
+
+          summary = pd.DataFrame({
+              "min": enriched[FEATURES].min(),
+              "max": enriched[FEATURES].max(),
+              "mean": enriched[FEATURES].mean(),
+              "null_pct": enriched[FEATURES].isna().mean() * 100
+          })
+
+          summary.to_csv("results_v245/feature_quality.csv")
+
+          enriched.groupby("scenario")[FEATURES].mean().to_csv(
+              "results_v245/scenario_quality.csv"
+          )
+
+          print(summary.to_string())
+          print("PASS: Original observations preserved")
+          print("PASS: V2.4.5 enriched dataset validated")
+          PY
+
+      - name: Record environment and checksums
+        run: |
+          pip freeze > results_v245/environment.txt
+          sha256sum data_baseline/*.parquet \
+            > results_v245/source_SHA256SUMS
+          sha256sum results_v245/snapshots_enriched.parquet \
+            > results_v245/enriched_SHA256SUMS
+
+      - name: Upload enriched dataset and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictive-telemetry-v245
+          path: |
+            experiments/predictive_delivery/results_v245/
+            experiments/predictive_delivery/telemetry-tests.xml
+          retention-days: 14
