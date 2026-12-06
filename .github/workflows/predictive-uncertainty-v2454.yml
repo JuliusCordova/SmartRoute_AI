@@ -63,6 +63,7 @@ jobs:
         run: |
           python -m pytest \
             test_telemetry_features.py \
+            test_enrich_telemetry.py \
             test_contingency_features.py \
             test_enrich_contingency.py \
             test_adaptive_uncertainty.py \
