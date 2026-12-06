@@ -233,3 +233,101 @@ jobs:
           name: predictive-security-v2454
           path: security_evidence/
           retention-days: 14
+
+      - name: Setup Python for ML evaluation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+
+      - name: Install pinned ML dependencies
+        run: |
+          python -m pip install \
+            numpy==2.4.6 \
+            pandas==2.3.3 \
+            pyarrow==23.0.1
+
+      - name: Evaluate adaptive uncertainty
+        run: |
+          set -euo pipefail
+
+          mkdir -p results_v2454
+
+          python experiments/predictive_delivery/evaluate_uncertainty.py \
+            --input development \
+            --out results_v2454 \
+            | tee results_v2454/evaluation.log
+
+      - name: Record experimental environment
+        run: |
+          python --version > results_v2454/environment.txt
+
+          python -m pip freeze >> results_v2454/environment.txt
+
+          git rev-parse HEAD > results_v2454/git_commit.txt
+
+          echo "$GITHUB_RUN_ID" > results_v2454/github_run_id.txt
+
+          (
+            cd experiments/predictive_delivery
+
+            sha256sum \
+              adaptive_uncertainty.py \
+              enrich_uncertainty.py \
+              evaluate_uncertainty.py
+
+          ) > results_v2454/code_SHA256SUMS
+
+      - name: Validate experimental acceptance criteria
+        run: |
+          python - <<'PYVALIDATION'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("results_v2454/validation.json").read_text()
+          )
+
+          assert report["status"] == "PASS"
+          assert report["scope"] == "development_only"
+          assert report["total_observations"] == 273565
+          assert report["reserved_data_used"] is False
+          assert report["partitions_disjoint"] is True
+
+          for name in ["train", "calibration"]:
+
+              part = report[name]
+
+              assert part["status"] == "PASS"
+              assert part["input_columns"] == 44
+              assert part["output_columns"] == 52
+              assert part["new_features"] == 8
+              assert part["original_data_preserved"]
+              assert part["route_consistency"]
+
+              assert sum(
+                  part["state_counts"].values()
+              ) == part["observations"]
+
+              print("PASS:", name)
+
+          print("PASS: Experimental acceptance criteria")
+          PYVALIDATION
+
+      - name: Generate experimental evidence checksums
+        run: |
+          cd results_v2454
+
+          find . -maxdepth 1 -type f \
+            ! -name SHA256SUMS -print0 \
+            | sort -z \
+            | xargs -0 sha256sum > SHA256SUMS
+
+          sha256sum -c SHA256SUMS
+
+      - name: Upload experimental reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictive-uncertainty-evaluation-v2454
+          path: results_v2454/
+          retention-days: 14
+          if-no-files-found: error
