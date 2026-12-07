@@ -194,43 +194,107 @@ jobs:
         run: |
           set -euo pipefail
 
-          RESULTS="$RUNNER_TEMP/ml-results"
-          EVIDENCE="$RUNNER_TEMP/evidence"
+          python -m pip install google-cloud-storage==3.17.3
+          python -m pip check
 
-          GCS="gs://proyectopersonal-480420-dataops-artifacts/smartroute/ml/baselines/v2.4.5.5/models/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+          python - <<'PYUPLOAD'
+          import hashlib
+          import os
+          from pathlib import Path
+          from google.cloud import storage
 
-          test "$(find "$RESULTS/models" -maxdepth 1 -name '*.joblib' | wc -l)" -eq 12
+          temp = Path(os.environ["RUNNER_TEMP"])
 
-          (
-            cd "$RESULTS/models"
-            sha256sum -c "$EVIDENCE/model_SHA256SUMS"
+          models = temp / "ml-results" / "models"
+          evidence = temp / "evidence"
+
+          bucket_name = "proyectopersonal-480420-dataops-artifacts"
+
+          run = os.environ["GITHUB_RUN_ID"]
+          attempt = os.environ["GITHUB_RUN_ATTEMPT"]
+
+          prefix = (
+              "smartroute/ml/baselines/v2.4.5.5/"
+              f"models/{run}/{attempt}"
           )
 
-          for FILE in "$RESULTS"/models/*.joblib; do
-
-            gcloud storage cp --if-generation-match=0               "$FILE" "$GCS/$(basename "$FILE")"
-
-          done
-
-          echo "$GCS" > "$EVIDENCE/model_storage_uri.txt"
-
-          (
-            cd "$EVIDENCE"
-
-            find . -maxdepth 1 -type f ! -name SHA256SUMS               -printf '%f\\n' | sort | while read -r FILE; do
-                sha256sum "$FILE"
-              done > SHA256SUMS
-
-            sha256sum -c SHA256SUMS
+          client = storage.Client(
+              project="proyectopersonal-480420"
           )
 
-          for FILE in "$EVIDENCE"/*; do
+          bucket = client.bucket(bucket_name)
 
-            gcloud storage cp --if-generation-match=0               "$FILE" "$GCS/$(basename "$FILE")"
+          def digest(path):
+              with path.open("rb") as stream:
+                  return hashlib.file_digest(
+                      stream, "sha256"
+                  ).hexdigest()
 
-          done
+          def upload(path):
+              blob = bucket.blob(
+                  f"{prefix}/{path.name}"
+              )
 
-          echo "PASS: 12 models and evidence uploaded to GCP"
+              blob.metadata = {
+                  "sha256": digest(path)
+              }
+
+              blob.upload_from_filename(
+                  str(path),
+                  if_generation_match=0,
+                  checksum="crc32c",
+                  timeout=180,
+              )
+
+              assert int(blob.size) == path.stat().st_size
+
+              print(f"PASS: Uploaded {path.name}", flush=True)
+
+          files = sorted(models.glob("*.joblib"))
+
+          assert len(files) == 12
+
+          expected = {
+              name: sha
+              for sha, name in (
+                  line.split()
+                  for line in (
+                      evidence / "model_SHA256SUMS"
+                  ).read_text().splitlines()
+              )
+          }
+
+          assert set(expected) == {f.name for f in files}
+
+          for path in files:
+              assert digest(path) == expected[path.name]
+
+          for path in files:
+              upload(path)
+
+          (evidence / "model_storage_uri.txt").write_text(
+              f"gs://{bucket_name}/{prefix}\n"
+          )
+
+          manifest = evidence / "SHA256SUMS"
+
+          entries = [
+              f"{digest(path)}  {path.name}"
+              for path in sorted(evidence.iterdir())
+              if path.is_file() and path != manifest
+          ]
+
+          manifest.write_text("\n".join(entries) + "\n")
+
+          for path in sorted(evidence.iterdir()):
+              if path.is_file() and path != manifest:
+                  upload(path)
+
+          # Publish the manifest last.
+          upload(manifest)
+
+          print("PASS: 12 models and evidence preserved")
+          PYUPLOAD
 
       - name: Upload aggregate evidence only
         uses: actions/upload-artifact@v4
