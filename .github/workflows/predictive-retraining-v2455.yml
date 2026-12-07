@@ -190,6 +190,48 @@ jobs:
           sha256sum *.csv *.json *.txt *.xml *.log \
             > SHA256SUMS
 
+      - name: Preserve models in private GCP Storage
+        run: |
+          set -euo pipefail
+
+          RESULTS="$RUNNER_TEMP/ml-results"
+          EVIDENCE="$RUNNER_TEMP/evidence"
+
+          GCS="gs://proyectopersonal-480420-dataops-artifacts/smartroute/ml/baselines/v2.4.5.5/models/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+
+          test "$(find "$RESULTS/models" -maxdepth 1 -name '*.joblib' | wc -l)" -eq 12
+
+          (
+            cd "$RESULTS/models"
+            sha256sum -c "$EVIDENCE/model_SHA256SUMS"
+          )
+
+          for FILE in "$RESULTS"/models/*.joblib; do
+
+            gcloud storage cp --if-generation-match=0               "$FILE" "$GCS/$(basename "$FILE")"
+
+          done
+
+          echo "$GCS" > "$EVIDENCE/model_storage_uri.txt"
+
+          (
+            cd "$EVIDENCE"
+
+            find . -maxdepth 1 -type f ! -name SHA256SUMS               -printf '%f\\n' | sort | while read -r FILE; do
+                sha256sum "$FILE"
+              done > SHA256SUMS
+
+            sha256sum -c SHA256SUMS
+          )
+
+          for FILE in "$EVIDENCE"/*; do
+
+            gcloud storage cp --if-generation-match=0               "$FILE" "$GCS/$(basename "$FILE")"
+
+          done
+
+          echo "PASS: 12 models and evidence uploaded to GCP"
+
       - name: Upload aggregate evidence only
         uses: actions/upload-artifact@v4
         with:
