@@ -1,0 +1,529 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SmartRoute Predictive Service",
+    "version": "2.5.0",
+    "description": "Private inference contract for synthetic Shadow validation. Proposed; not deployed."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Process available"
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "operationId": "readiness",
+        "responses": {
+          "200": {
+            "description": "Frozen models loaded and verified"
+          },
+          "503": {
+            "description": "Models unavailable"
+          }
+        }
+      }
+    },
+    "/v1/predictions": {
+      "post": {
+        "operationId": "predict",
+        "security": [
+          {
+            "serviceIdentity": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Shadow prediction or explicit abstention",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing authentication"
+          },
+          "403": {
+            "description": "Caller not authorized"
+          },
+          "422": {
+            "description": "Invalid predictive context"
+          },
+          "503": {
+            "description": "Inference unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "serviceIdentity": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "OIDC"
+      }
+    },
+    "schemas": {
+      "PredictionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "route_id",
+          "order_id",
+          "as_of",
+          "data_origin",
+          "feature_version",
+          "service_phase",
+          "contingency_state",
+          "features"
+        ],
+        "properties": {
+          "route_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data_origin": {
+            "type": "string",
+            "enum": [
+              "synthetic"
+            ]
+          },
+          "feature_version": {
+            "const": "2.4.5.5-M3"
+          },
+          "service_phase": {
+            "type": "string",
+            "enum": [
+              "BEFORE_SERVICE",
+              "IN_SERVICE",
+              "UNKNOWN"
+            ]
+          },
+          "contingency_state": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "GPS_DEGRADED",
+              "BREAKDOWN",
+              "UNKNOWN"
+            ]
+          },
+          "features": {
+            "type": "object",
+            "minProperties": 37,
+            "maxProperties": 37,
+            "required": [
+              "remaining_due_min",
+              "distance_remaining_km",
+              "recent_speed_kmh",
+              "gps_age_min",
+              "stops_remaining",
+              "elapsed_min",
+              "planned_remaining_min",
+              "delay_at_last_stop_min",
+              "mean_service_min",
+              "service_in_progress",
+              "current_service_elapsed_min",
+              "target_planned_service_min",
+              "gps_missing_ratio_5m",
+              "gps_missing_ratio_10m",
+              "gps_valid_count_5m",
+              "gps_valid_count_10m",
+              "gps_last_fix_age_min",
+              "speed_mean_5m",
+              "speed_std_5m",
+              "distance_traveled_5m",
+              "stationary_duration_min",
+              "telemetry_confidence",
+              "gps_degradation_score",
+              "gps_observation_unknown",
+              "mobility_degradation_score",
+              "abnormal_stationary_score",
+              "service_overrun_score",
+              "operational_anomaly_score",
+              "contingency_unknown",
+              "schedule_slack_min",
+              "delay_pressure_score",
+              "observation_warmup",
+              "telemetry_uncertainty_score",
+              "operational_uncertainty_score",
+              "order_uncertainty_score",
+              "evidence_completeness_score",
+              "combined_uncertainty_score"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "remaining_due_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "distance_remaining_km": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "recent_speed_kmh": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "gps_age_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "stops_remaining": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "elapsed_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "planned_remaining_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "delay_at_last_stop_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "mean_service_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "service_in_progress": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "current_service_elapsed_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "target_planned_service_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "gps_missing_ratio_5m": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "gps_missing_ratio_10m": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "gps_valid_count_5m": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "gps_valid_count_10m": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "gps_last_fix_age_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "speed_mean_5m": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "speed_std_5m": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "distance_traveled_5m": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "stationary_duration_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "telemetry_confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "gps_degradation_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "gps_observation_unknown": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "mobility_degradation_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "abnormal_stationary_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "service_overrun_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "operational_anomaly_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "contingency_unknown": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "schedule_slack_min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "delay_pressure_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "observation_warmup": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "telemetry_uncertainty_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "operational_uncertainty_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "order_uncertainty_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "evidence_completeness_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "combined_uncertainty_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "description": "Exact frozen M3 keys; JSON member order irrelevant; reorder at inference. Null represents unknown evidence."
+          }
+        }
+      },
+      "PredictionResponse": {
+        "type": "object",
+        "required": [
+          "route_id",
+          "order_id",
+          "as_of",
+          "mode",
+          "model_version",
+          "status",
+          "late_probability",
+          "late_risk",
+          "completion_remaining_min",
+          "completion_interval_radius_min",
+          "service_duration_min",
+          "service_interval_radius_min",
+          "evidence_completeness_score",
+          "combined_uncertainty_score",
+          "review_required",
+          "reasons"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "route_id": {
+            "type": "string"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mode": {
+            "const": "SHADOW"
+          },
+          "model_version": {
+            "const": "2.4.5.5"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PREDICTED",
+              "PARTIAL",
+              "ABSTAINED"
+            ]
+          },
+          "late_probability": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "late_risk": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "completion_remaining_min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "completion_interval_radius_min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "service_duration_min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "service_interval_radius_min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "evidence_completeness_score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "combined_uncertainty_score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "review_required": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
