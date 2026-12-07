@@ -1,0 +1,66 @@
+{
+  "version": "2.4.5.5",
+  "status": "FROZEN_BEFORE_RESERVED_EVALUATION",
+  "training_run": "47746789407",
+  "training_attempt": 1,
+  "training_commit": "888f71474b680a3ba259e741b10f5e09d2fc85e3",
+  "evidence_manifest_sha256": "2f4792229ac508c4be068bb9adf032d04bb8d92f7e1465a106219bf852ed248f",
+  "primary_models": {
+    "late_delivery": "late_M3_xgboost.joblib",
+    "completion_eta": "completion_remaining_min_M3_xgboost.joblib",
+    "service_duration": "service_duration_min_M3_xgboost.joblib"
+  },
+  "alternative_classifier": "late_M3_random_forest.joblib",
+  "model_hashes": {
+    "completion_remaining_min_M0_random_forest.joblib": "b2e577355da1e99359de013ce83db8a8819ea8cab98665460f0fef340202bfe1",
+    "completion_remaining_min_M0_xgboost.joblib": "ec43000651ed59041e7ad061f5f39ba36d9f6077db84e4f135016c57bd671c2e",
+    "completion_remaining_min_M3_random_forest.joblib": "644cfb78da5767884b0caaf8690e4392eb2df8611f2084b414b1de89752ff7ed",
+    "completion_remaining_min_M3_xgboost.joblib": "e132b582e45accd80941680d06f63e7f6fc60f0c3886bed5984efbc3e7f626cc",
+    "late_M0_random_forest.joblib": "de26a9b8484142451e360abe30980f7f76d6139da7e1f542f34350855f8a44d1",
+    "late_M0_xgboost.joblib": "d600b3e29312b8bba22feaddfb15586a3cf63749076775d9a571f6f01b1cb7e7",
+    "late_M3_random_forest.joblib": "fca6faa99c6c1a90b3d59eedb539c89bb3b39d776a52bffaf2c2bee5a0356dbc",
+    "late_M3_xgboost.joblib": "8fb2d5862318290a70da0befbbd9747c3ffdea320478676c301025ac86ecc0df",
+    "service_duration_min_M0_random_forest.joblib": "b2ae115d36ff87dc17bcf4596171236fce03310ac76767c90ca35b01a82f14f0",
+    "service_duration_min_M0_xgboost.joblib": "011c84127aaa30bad435ae78abe3c3846789a0cf7d38effb2e947072c9053d3f",
+    "service_duration_min_M3_random_forest.joblib": "5c0c65653889be5693712ee3b2dd499cd5b4767a0bb168f18f5abac94c8b8a56",
+    "service_duration_min_M3_xgboost.joblib": "93630d375f6540552152223886cd134474d1edd2fca214bf6d5c4c1439fe754f"
+  },
+  "controls": {
+    "variant": "M0",
+    "algorithms": [
+      "xgboost",
+      "random_forest"
+    ]
+  },
+  "evaluation_policy": {
+    "reserved_data_used": false,
+    "retraining_allowed": false,
+    "threshold_adjustment_allowed": false,
+    "recalibration_allowed": false,
+    "alert_budget": 0.4,
+    "metrics": [
+      "average_precision",
+      "brier",
+      "early_order_recall",
+      "order_precision",
+      "order_alert_rate",
+      "early_median_lead_min",
+      "mae_min",
+      "bias_min",
+      "interval_coverage",
+      "interval_width_min"
+    ],
+    "targets": {
+      "ordinary_ap_min": 0.95022,
+      "early_recall_min": 0.854758,
+      "ordinary_completion_mae_max": 5.225495,
+      "ordinary_service_mae_max": 1.826376,
+      "gps_loss_ap_reference": 0.54623,
+      "breakdown_completion_mae_max": 10.0,
+      "breakdown_absolute_bias_max": 5.0,
+      "breakdown_coverage_min": 0.85
+    }
+  },
+  "synthetic_only": true,
+  "production_approved": false
+}
