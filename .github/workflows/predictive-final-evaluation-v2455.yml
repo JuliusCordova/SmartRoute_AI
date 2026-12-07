@@ -1,0 +1,199 @@
+name: Predictive Final Evaluation V2.4.5.5
+
+on:
+  push:
+    branches:
+      - feat/v245-final-retraining
+    paths:
+      - '.github/workflows/predictive-final-evaluation-v2455.yml'
+      - 'experiments/predictive_delivery/final_evaluation_v2455.py'
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: predictive-final-evaluation-v2455
+  cancel-in-progress: false
+
+jobs:
+  evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+
+      - name: Install frozen ML dependencies
+        run: |
+          python -m pip install \
+            numpy==2.4.6 \
+            pandas==2.3.3 \
+            pyarrow==23.0.1 \
+            scikit-learn==1.9.1 \
+            xgboost==3.2.0 \
+            scipy==1.17.1 \
+            joblib==1.6.0 \
+            pytest==8.4.2
+
+          python -m pip check
+
+      - name: Verify frozen source contract
+        working-directory: experiments/predictive_delivery
+        run: |
+          set -euo pipefail
+
+          git show c22928d:experiments/predictive_delivery/frozen_models_v2455.json \
+            > "$RUNNER_TEMP/frozen_contract.json"
+
+          cmp frozen_models_v2455.json \
+            "$RUNNER_TEMP/frozen_contract.json"
+
+          python -m py_compile final_evaluation_v2455.py
+
+          mkdir -p "$RUNNER_TEMP/evidence"
+
+      - name: Authenticate evaluation identity
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/913797829604/locations/global/workloadIdentityPools/smartroute-ml-eval-v2455/providers/github-evaluation
+          service_account: smartroute-ml-evaluator@proyectopersonal-480420.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Recover frozen datasets and models
+        working-directory: experiments/predictive_delivery
+        run: |
+          set -euo pipefail
+
+          ROOT="gs://proyectopersonal-480420-dataops-artifacts/smartroute/ml/baselines"
+
+          INPUT="$RUNNER_TEMP/evaluation-input"
+
+          MODELS="$ROOT/v2.4.5.5/models/47746789407/1"
+
+          mkdir -p "$INPUT/models"
+
+          gcloud storage cp \
+            "$ROOT/v2.4.5.3/predictive-contingency-v2453/results_v2453/snapshots_contingency.parquet" \
+            "$INPUT/snapshots_contingency.parquet"
+
+          gcloud storage cp \
+            "$ROOT/v2.4.4/split_manifest.json" \
+            "$INPUT/split_manifest.json"
+
+          gcloud storage cp \
+            "$MODELS/SHA256SUMS" \
+            "$INPUT/SHA256SUMS"
+
+          echo "2f4792229ac508c4be068bb9adf032d04bb8d92f7e1465a106219bf852ed248f  $INPUT/SHA256SUMS" \
+            | sha256sum -c -
+
+          python - <<'PY' > "$INPUT/model_names.txt"
+          import json
+          from pathlib import Path
+
+          contract = json.loads(
+              Path("frozen_models_v2455.json").read_text()
+          )
+
+          assert len(contract["model_hashes"]) == 12
+
+          for name in sorted(contract["model_hashes"]):
+              assert Path(name).name == name
+              assert name.endswith(".joblib")
+              print(name)
+          PY
+
+          while read -r FILE; do
+            gcloud storage cp \
+              "$MODELS/$FILE" \
+              "$INPUT/models/$FILE"
+          done < "$INPUT/model_names.txt"
+
+      - name: Verify restricted storage access
+        run: |
+          set -euo pipefail
+
+          BUCKET="proyectopersonal-480420-dataops-artifacts"
+
+          TOKEN=$(gcloud auth print-access-token)
+
+          CODE=$(curl -sS \
+            -o /dev/null \
+            -w '%{http_code}' \
+            -H "Authorization: Bearer $TOKEN" \
+            "https://storage.googleapis.com/storage/v1/b/$BUCKET/o?maxResults=1")
+
+          test "$CODE" = "403"
+
+          echo "PASS: Bucket listing denied" \
+            > "$RUNNER_TEMP/evidence/security_checks.txt"
+
+          unset TOKEN
+
+      - name: Evaluate frozen models on reserved partitions
+        working-directory: experiments/predictive_delivery
+        run: |
+          set -euo pipefail
+
+          INPUT="$RUNNER_TEMP/evaluation-input"
+
+          python -u final_evaluation_v2455.py \
+            --data "$INPUT/snapshots_contingency.parquet" \
+            --split "$INPUT/split_manifest.json" \
+            --models "$INPUT/models" \
+            --contract frozen_models_v2455.json \
+            --out "$RUNNER_TEMP/evidence" \
+            | tee "$RUNNER_TEMP/evidence/evaluation.log"
+
+      - name: Collect final evidence
+        working-directory: experiments/predictive_delivery
+        run: |
+          set -euo pipefail
+
+          EVIDENCE="$RUNNER_TEMP/evidence"
+
+          python -m pip freeze > "$EVIDENCE/environment.txt"
+
+          git rev-parse HEAD > "$EVIDENCE/git_commit.txt"
+
+          echo "$GITHUB_RUN_ID" > "$EVIDENCE/github_run_id.txt"
+
+          sha256sum \
+            final_evaluation_v2455.py \
+            frozen_models_v2455.json \
+            retraining_features.py \
+            enrich_uncertainty.py \
+            adaptive_uncertainty.py \
+            evaluate.py \
+            regress.py \
+            > "$EVIDENCE/code_SHA256SUMS"
+
+          cd "$EVIDENCE"
+
+          find . -maxdepth 1 -type f ! -name SHA256SUMS \
+            -printf '%f\n' | sort | while read -r FILE; do
+              sha256sum "$FILE"
+            done > SHA256SUMS
+
+          sha256sum -c SHA256SUMS
+
+      - name: Publish aggregate evaluation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictive-final-evaluation-v2455
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 14
+          if-no-files-found: error
