@@ -1,0 +1,66 @@
+name: Predictive V2.5 CI
+on:
+  push:
+    branches: [feat/v25-predictive-integration]
+    paths:
+      - 'services/predictive/**'
+      - 'experiments/predictive_delivery/**'
+      - 'specs/v25/**'
+      - 'docs/v25/**'
+      - '.github/workflows/predictive-v25-ci.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Verify immutable contract
+        run: |
+          git show c22928d:experiments/predictive_delivery/frozen_models_v2455.json > /tmp/frozen.json
+          echo 'd27c8637de3f09f7beff39b33bf28d048ab666137ac6fb4278f3afe2d198fad6  /tmp/frozen.json' | sha256sum -c -
+          cmp /tmp/frozen.json experiments/predictive_delivery/frozen_models_v2455.json
+      - name: Install runtime
+        run: |
+          python -m pip install --only-binary=:all: -r services/predictive/requirements-api.txt
+          python -m pip check
+      - name: Validate frozen feature and model metadata
+        run: |
+          PYTHONPATH="$GITHUB_WORKSPACE:$GITHUB_WORKSPACE/experiments/predictive_delivery:$GITHUB_WORKSPACE/services/predictive" python - <<'PY'
+          import json
+          from app.model_loader import ARTIFACTS, FEATURES
+          from retraining_features import M3
+          with open("experiments/predictive_delivery/frozen_models_v2455.json") as f:
+              contract = json.load(f)
+          assert FEATURES == M3
+          assert {name for name, digest in ARTIFACTS.values()} == set(contract["primary_models"].values())
+          assert all(contract["model_hashes"][name] == digest for name, digest in ARTIFACTS.values())
+          assert contract["synthetic_only"] and not contract["production_approved"]
+          PY
+      - name: Regression
+        working-directory: services/predictive
+        run: |
+          mkdir -p "$RUNNER_TEMP/v25-evidence"
+          export PYTHONPATH="$GITHUB_WORKSPACE"
+          python --version > "$RUNNER_TEMP/v25-evidence/environment.txt"
+          python -m pip freeze >> "$RUNNER_TEMP/v25-evidence/environment.txt"
+          git rev-parse HEAD > "$RUNNER_TEMP/v25-evidence/git_commit.txt"
+          python -m pytest tests -q -p no:cacheprovider --junitxml="$RUNNER_TEMP/v25-evidence/pytest.xml"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v25-synthetic-ci-evidence
+          path: ${{ runner.temp }}/v25-evidence/
+          retention-days: 14
+          if-no-files-found: warn
